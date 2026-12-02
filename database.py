@@ -1467,6 +1467,24 @@ def give_apple(from_user_id, to_nickname):
         conn.close()
 
 
+def get_apples_ranking():
+    """Накопленный рейтинг получателей яблок: ник, яблоки, дарители, последний подарок."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT to_nickname,
+               COUNT(*) AS apples_count,
+               COUNT(DISTINCT from_user_id) AS givers_count,
+               MAX(created_at) AS last_at
+        FROM apples
+        GROUP BY to_nickname
+        ORDER BY apples_count DESC, last_at DESC, to_nickname ASC
+    """)
+    data = cursor.fetchall()
+    conn.close()
+    return data
+
+
 def get_apples_received_map():
     conn = get_connection()
     cursor = conn.cursor()

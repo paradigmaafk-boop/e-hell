@@ -35,7 +35,7 @@ from database import (
     update_user_role, link_user_nickname, unlink_user_nickname,
     delete_user, get_linked_nicknames,
     give_apple, get_apples_given_this_week, get_apples_received_map,
-    get_apples_received_for, get_apple_givers_for, reset_apples,
+    get_apples_received_for, get_apple_givers_for, get_apples_ranking, reset_apples,
     reset_apples_given_by_user,
     give_gold_bolt, get_gold_bolts_received_map, get_gold_bolts_bonus_map,
     get_gold_bolts_summary, get_gold_bolt_givers_for, get_all_gold_bolts,
@@ -2194,6 +2194,18 @@ def apply():
         'apply.html',
         sent=request.args.get('sent') == '1',
         prefill_nickname=session.get('linked_nickname') or '',
+    )
+
+
+@app.route('/admin/apples-rating')
+@admin_required
+def admin_apples_rating():
+    rows = get_apples_ranking()
+    total_apples = sum(row[1] for row in rows)
+    return render_template(
+        'admin_apples_rating.html',
+        rows=rows,
+        total_apples=total_apples,
     )
 
 

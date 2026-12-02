@@ -10,7 +10,14 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link rel="icon" type="image/svg+xml" href="{{ url_for("static", filename="favicon.svg") }}">
     <style>
-        .admin-stats-head { margin: 1rem 0 0.85rem; }
+        .admin-stats-head {
+            margin: 1rem 0 0.85rem;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
         .admin-stats-head h1 {
             font-family: 'Forum', serif;
             font-size: clamp(1.8rem, 3.2vw, 2.55rem);
@@ -195,8 +202,11 @@
     {% endwith %}
 
     <section class="admin-stats-head">
-        <h1>Статистика сайта</h1>
-        <p>Главные цифры союза: жизнь сайта, люди, рейтинги и подарки.</p>
+        <div>
+            <h1>Статистика сайта</h1>
+            <p>Главные цифры союза: жизнь сайта, люди, рейтинги и подарки.</p>
+        </div>
+        <a href="/admin/apples-rating" class="btn">🍎 Рейтинг по яблокам</a>
     </section>
 
     <section class="admin-stats-grid">
