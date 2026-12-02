@@ -240,6 +240,121 @@
             .squad-field input { padding: 0.6rem 0.4rem; font-size: 0.9rem; }
         }
 
+        .memo-section { margin-top: 2rem; }
+        .memo-title {
+            font-family: 'Forum', serif;
+            font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+            color: var(--accent-warm);
+            text-align: center;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 0.8rem;
+            text-shadow: 0 0 16px rgba(255, 184, 0, 0.28);
+        }
+        .memo-block {
+            position: relative;
+            padding: 1.25rem 1.4rem 1rem;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 184, 0, 0.28);
+            background:
+                radial-gradient(circle at 0% 0%, rgba(255, 160, 40, 0.08), transparent 45%),
+                linear-gradient(180deg, rgba(26, 14, 7, 0.92), rgba(9, 4, 2, 0.96));
+            box-shadow: 0 0 26px rgba(255, 140, 0, 0.08), inset 0 0 26px rgba(255, 140, 0, 0.04);
+            overflow: hidden;
+        }
+        .memo-viewport {
+            overflow: hidden;
+            touch-action: pan-y;
+            cursor: grab;
+        }
+        .memo-viewport.dragging { cursor: grabbing; }
+        .memo-track {
+            display: flex;
+            align-items: flex-start;
+            transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+            will-change: transform;
+        }
+        .memo-slide {
+            flex: 0 0 100%;
+            min-width: 0;
+            padding: 0 0.2rem;
+        }
+        .memo-slide h3 {
+            font-family: 'Forum', serif;
+            font-size: clamp(0.95rem, 2.1vw, 1.12rem);
+            color: #ffd166;
+            letter-spacing: 1.6px;
+            line-height: 1.3;
+            margin-bottom: 0.65rem;
+            text-transform: uppercase;
+        }
+        .memo-slide p {
+            color: #d6c3a6;
+            font-size: 0.9rem;
+            line-height: 1.65;
+        }
+        .memo-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+            margin-top: 1rem;
+            padding-top: 0.8rem;
+            border-top: 1px solid rgba(255, 184, 0, 0.16);
+        }
+        .memo-nav {
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 184, 0, 0.3);
+            border-radius: 50%;
+            background: rgba(255, 184, 0, 0.06);
+            color: #ffd166;
+            font-size: 1rem;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .memo-nav:hover:not(:disabled) { background: rgba(255, 184, 0, 0.14); }
+        .memo-nav:disabled { opacity: 0.3; cursor: default; }
+        .memo-dots {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            flex-wrap: wrap;
+            flex: 1;
+        }
+        .memo-dot {
+            width: 6px;
+            height: 6px;
+            padding: 0;
+            border: 0;
+            border-radius: 999px;
+            background: rgba(255, 209, 102, 0.3);
+            cursor: pointer;
+            transition: width 0.2s ease, background 0.2s ease;
+        }
+        .memo-dot.active { width: 18px; background: #ffd166; }
+        .memo-counter {
+            flex-shrink: 0;
+            min-width: 42px;
+            text-align: right;
+            color: var(--dim);
+            font-size: 0.7rem;
+            font-variant-numeric: tabular-nums;
+        }
+        @media (max-width: 600px) {
+            .memo-block { padding: 1rem 0.9rem 0.85rem; }
+            .memo-slide p { font-size: 0.85rem; line-height: 1.6; }
+            .memo-controls { gap: 0.35rem; }
+            .memo-dots { gap: 0.22rem; }
+            .memo-dot { width: 5px; height: 5px; }
+            .memo-dot.active { width: 14px; }
+        }
+
         .apples-block {
             margin-top: 2rem;
             padding: 1.25rem 1.5rem;
@@ -806,6 +921,34 @@
     </section>
     {% endif %}
 
+    <section class="memo-section" aria-labelledby="memo-title">
+        <h2 class="memo-title" id="memo-title">ПАМЯТКА (ИНСТРУКЦИЯ)</h2>
+        <div class="memo-block" id="memoCarousel">
+            <div class="memo-viewport">
+                <div class="memo-track">
+                    {% for memo in memo_slides %}
+                    <article class="memo-slide" aria-hidden="{{ 'false' if loop.first else 'true' }}">
+                        <h3>{{ memo[0] }}</h3>
+                        <p>{{ memo[1] }}</p>
+                    </article>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="memo-controls">
+                <button type="button" class="memo-nav" data-memo-prev aria-label="Предыдущий слайд">←</button>
+                <div class="memo-dots" role="tablist" aria-label="Слайды памятки">
+                    {% for memo in memo_slides %}
+                    <button type="button" class="memo-dot {% if loop.first %}active{% endif %}"
+                            data-memo-dot="{{ loop.index0 }}" role="tab"
+                            aria-label="Слайд {{ loop.index }}" aria-selected="{{ 'true' if loop.first else 'false' }}"></button>
+                    {% endfor %}
+                </div>
+                <span class="memo-counter" data-memo-counter>1 / {{ memo_slides|length }}</span>
+                <button type="button" class="memo-nav" data-memo-next aria-label="Следующий слайд">→</button>
+            </div>
+        </div>
+    </section>
+
     {% if player.linked_nickname %}
     <section class="apples-block">
         <h3>🍎 Яблоки</h3>
@@ -966,6 +1109,94 @@
             toggleBtn.textContent = '☀️';
         }
     }
+
+    (function setupMemo() {
+        const root = document.getElementById('memoCarousel');
+        if (!root) return;
+        const viewport = root.querySelector('.memo-viewport');
+        const track = root.querySelector('.memo-track');
+        const slides = Array.from(root.querySelectorAll('.memo-slide'));
+        const dots = Array.from(root.querySelectorAll('[data-memo-dot]'));
+        const counter = root.querySelector('[data-memo-counter]');
+        const prevBtn = root.querySelector('[data-memo-prev]');
+        const nextBtn = root.querySelector('[data-memo-next]');
+        if (!viewport || !track || !slides.length) return;
+
+        let index = 0;
+        let startX = 0;
+        let startY = 0;
+        let dragDx = 0;
+        let pointerId = null;
+        let dragging = false;
+        let moved = false;
+
+        function render(animate) {
+            track.style.transition = animate ? 'transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1)' : 'none';
+            track.style.transform = 'translateX(' + (-index * viewport.clientWidth) + 'px)';
+            slides.forEach((slide, i) => slide.setAttribute('aria-hidden', i === index ? 'false' : 'true'));
+            dots.forEach((dot, i) => {
+                dot.classList.toggle('active', i === index);
+                dot.setAttribute('aria-selected', i === index ? 'true' : 'false');
+            });
+            if (counter) counter.textContent = (index + 1) + ' / ' + slides.length;
+            if (prevBtn) prevBtn.disabled = index === 0;
+            if (nextBtn) nextBtn.disabled = index === slides.length - 1;
+        }
+
+        function go(nextIndex, animate) {
+            index = Math.max(0, Math.min(slides.length - 1, nextIndex));
+            render(animate !== false);
+        }
+
+        if (prevBtn) prevBtn.addEventListener('click', () => go(index - 1));
+        if (nextBtn) nextBtn.addEventListener('click', () => go(index + 1));
+        dots.forEach(dot => dot.addEventListener('click', () => go(Number(dot.dataset.memoDot))));
+
+        viewport.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            pointerId = e.pointerId;
+            startX = e.clientX;
+            startY = e.clientY;
+            dragDx = 0;
+            dragging = false;
+            moved = false;
+        });
+
+        viewport.addEventListener('pointermove', (e) => {
+            if (pointerId === null || e.pointerId !== pointerId) return;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            if (!dragging) {
+                if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy)) return;
+                dragging = true;
+                viewport.classList.add('dragging');
+                viewport.setPointerCapture?.(e.pointerId);
+            }
+            e.preventDefault();
+            dragDx = dx;
+            track.style.transition = 'none';
+            track.style.transform = 'translateX(' + (-index * viewport.clientWidth + dx) + 'px)';
+            moved = true;
+        });
+
+        function finishSwipe(e) {
+            if (pointerId === null || (e && e.pointerId !== pointerId)) return;
+            pointerId = null;
+            viewport.classList.remove('dragging');
+            if (!dragging) return;
+            dragging = false;
+            const threshold = Math.min(90, viewport.clientWidth * 0.18);
+            if (dragDx < -threshold) go(index + 1);
+            else if (dragDx > threshold) go(index - 1);
+            else render(true);
+            dragDx = 0;
+        }
+
+        viewport.addEventListener('pointerup', finishSwipe);
+        viewport.addEventListener('pointercancel', finishSwipe);
+        window.addEventListener('resize', () => render(false));
+        render(false);
+    })();
 </script>
 
 </body>
