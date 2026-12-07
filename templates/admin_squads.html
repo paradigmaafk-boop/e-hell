@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Боевая мощь игроков | [HEL] Ацкое Пламя</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Forum&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for("static", filename="favicon.svg") }}">
+    <style>
+        .bm-list { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; }
+        .bm-card {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: rgba(10, 5, 3, 0.56);
+            padding: 0.85rem 1rem;
+        }
+        .bm-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.65rem;
+        }
+        .bm-name { font-weight: 700; color: var(--text); }
+        .bm-nick { color: var(--accent-warm); font-size: 0.82rem; }
+        .bm-meta { color: var(--dim); font-size: 0.7rem; }
+        .bm-form {
+            display: flex;
+            align-items: flex-end;
+            gap: 0.55rem;
+            flex-wrap: wrap;
+        }
+        .bm-field { display: flex; flex-direction: column; gap: 0.2rem; flex: 1 1 105px; min-width: 90px; }
+        .bm-field label { color: var(--dim); font-size: 0.64rem; letter-spacing: 0.5px; text-transform: uppercase; }
+        .bm-field input {
+            width: 100%;
+            padding: 0.5rem 0.55rem;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: rgba(5, 2, 1, 0.65);
+            color: var(--text);
+            font: inherit;
+            font-size: 0.86rem;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+        .bm-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,69,0,0.12); }
+        .bm-save { flex: 0 0 auto; }
+        .bm-hint { color: var(--muted); font-size: 0.78rem; margin-bottom: 1rem; line-height: 1.5; }
+        .bm-empty { text-align: center; padding: 3rem 1rem; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
+        @media (max-width: 700px) {
+            .bm-form { gap: 0.45rem; }
+            .bm-field { flex: 1 1 calc(50% - 0.45rem); }
+            .bm-save { width: 100%; }
+            .bm-save .btn { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute;" aria-hidden="true">
+    <defs>
+        <linearGradient id="fireStroke" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ff2200"/><stop offset="40%" stop-color="#ff8800"/>
+            <stop offset="70%" stop-color="#ffcc00"/><stop offset="100%" stop-color="#ff6600"/>
+        </linearGradient>
+        <radialGradient id="axisGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffec80"/><stop offset="40%" stop-color="#ffb800"/>
+            <stop offset="100%" stop-color="#ff4500" stop-opacity="0"/>
+        </radialGradient>
+    </defs>
+</svg>
+
+<div class="wrap">
+    <header class="header">
+        <a href="/" class="brand">
+            <div class="brand-emblem">
+                <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+                    <circle class="ring-outer" cx="30" cy="30" r="24" />
+                    <circle class="ring-inner" cx="30" cy="30" r="18" />
+                    <g class="rotating-group">
+                        <path class="beam" d="M 30 6 L 27 16 L 30 14 L 33 16 Z" />
+                        <path class="beam" d="M 30 54 L 27 44 L 30 46 L 33 44 Z" />
+                        <path class="beam" d="M 6 30 L 16 27 L 14 30 L 16 33 Z" />
+                        <path class="beam" d="M 54 30 L 44 27 L 46 30 L 44 33 Z" />
+                    </g>
+                    <g class="rotating-group-reverse">
+                        <path class="beam-diag" d="M 13 13 L 20 20 L 22 18 L 20 22 Z" />
+                        <path class="beam-diag" d="M 47 47 L 40 40 L 38 42 L 40 38 Z" />
+                        <path class="beam-diag" d="M 47 13 L 40 20 L 42 22 L 38 20 Z" />
+                        <path class="beam-diag" d="M 13 47 L 20 40 L 22 42 L 18 40 Z" />
+                    </g>
+                    <circle class="axis-glow" cx="30" cy="30" r="7" />
+                    <circle class="axis-core" cx="30" cy="30" r="2.4" />
+                </svg>
+            </div>
+            <div class="brand-text"><span class="brand-name">[HEL] Ацкое Пламя</span></div>
+        </a>
+        <div class="header-right">
+            <span class="user">Привет, <b>{{ session['username'] }}</b></span>
+            <a href="/admin" class="link-btn header-link">Админ-панель</a>
+            <a href="/logout" class="link-btn header-link">Выйти</a>
+            <button class="moon" id="theme-toggle">🌙</button>
+        </div>
+    </header>
+
+    {% include '_admin_nav.html' %}
+
+    <div class="page-head">
+        <h1 class="page-title">Боевая мощь игроков</h1>
+        <p class="page-sub">Все аккаунты и их отряды. Любой админ может изменить БМ любого игрока.</p>
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}{% for message in messages %}<div class="flash-message">{{ message }}</div>{% endfor %}{% endif %}
+    {% endwith %}
+
+    <p class="bm-hint">Формат: <b>103,5</b> или <b>103.5</b>. Пустое поле — очистить значение. Сохранение действует сразу для выбранного игрока.</p>
+
+    {% if accounts %}
+    <div class="bm-list">
+        {% for p in accounts %}
+        <article class="bm-card">
+            <div class="bm-head">
+                <div>
+                    <span class="bm-name">{{ p[1] }}</span>
+                    {% if p[2] %}<span class="bm-nick">· {{ p[2] }}</span>{% else %}<span class="bm-meta">· без привязки</span>{% endif %}
+                </div>
+                <span class="bm-meta">ID {{ p[0] }} · {{ p[3] }}</span>
+            </div>
+            <form method="POST" action="/admin/squads/{{ p[0] }}" class="bm-form">
+                {% for i in range(1, 6) %}
+                <div class="bm-field">
+                    <label>{{ i }} отряд</label>
+                    <input type="text" name="squad_{{ i }}" value="{{ p[4 + i] or '' }}"
+                           placeholder="0,0" inputmode="decimal" autocomplete="off">
+                </div>
+                {% endfor %}
+                <div class="bm-save">
+                    <button type="submit" class="btn btn-primary btn-small">Сохранить</button>
+                </div>
+            </form>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="bm-empty">Пока нет аккаунтов.</div>
+    {% endif %}
+
+    <a href="/admin/players" class="back-link">← Управление игроками</a>
+</div>
+
+<script>
+    const toggleBtn = document.getElementById('theme-toggle');
+    const body = document.body;
+    toggleBtn.addEventListener('click', () => {
+        body.classList.toggle('light-theme');
+        toggleBtn.textContent = body.classList.contains('light-theme') ? '☀️' : '🌙';
+        localStorage.setItem('theme', body.classList.contains('light-theme') ? 'light' : 'dark');
+    });
+    if (localStorage.getItem('theme') === 'light') {
+        body.classList.add('light-theme');
+        toggleBtn.textContent = '☀️';
+    }
+</script>
+</body>
+</html>

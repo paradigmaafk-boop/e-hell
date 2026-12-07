@@ -30,7 +30,7 @@ from database import (
     delete_media_asset, count_media_asset_usage, migrate_static_media_urls,
     clear_slide_media,
     get_connection,
-    get_user_by_id, get_all_users,
+    get_user_by_id, get_all_users, get_all_users_with_squads,
     register_user, update_user_username, update_user_password,
     update_user_role, link_user_nickname, unlink_user_nickname,
     delete_user, get_linked_nicknames,
@@ -1458,6 +1458,36 @@ def admin_reset_state_tables():
         conn.close()
 
     return _admin_reset_redirect(url_for('admin_panel'))
+
+
+@app.route('/admin/squads')
+@admin_required
+def admin_squads():
+    accounts = get_all_users_with_squads()
+    return render_template('admin_squads.html', accounts=accounts)
+
+
+@app.route('/admin/squads/<int:user_id>', methods=['POST'])
+@admin_required
+def admin_squads_save(user_id):
+    if not get_user_by_id(user_id):
+        flash('Игрок не найден.')
+        return redirect(url_for('admin_squads'))
+
+    parsed = []
+    for i in range(1, 6):
+        value = _parse_squad(request.form.get(f'squad_{i}', ''))
+        if value == 'err':
+            flash(f'Игрок ID {user_id}: неверный формат БМ. Пример: 103,5 или 103.5')
+            return redirect(url_for('admin_squads'))
+        parsed.append(value)
+
+    if update_user_squads(user_id, parsed):
+        increment_counter('admin_actions')
+        flash('Боевая мощь игрока сохранена.')
+    else:
+        flash('Не удалось сохранить боевую мощь.')
+    return redirect(url_for('admin_squads'))
 
 
 @app.route('/admin/players')

@@ -690,6 +690,21 @@ def get_squads_by_nickname_map():
     return {row[0]: row[1] for row in data}
 
 
+def get_all_users_with_squads():
+    """Все аккаунты с привязкой и пятью значениями БМ для админской таблицы."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT id, username, linked_nickname, role, created_at,
+               squad_1, squad_2, squad_3, squad_4, squad_5
+        FROM users
+        ORDER BY linked_nickname NULLS LAST, username ASC
+    """)
+    data = cursor.fetchall()
+    conn.close()
+    return data
+
+
 # ============================================================
 # АЛИАСЫ НИКНЕЙМОВ
 # ============================================================
