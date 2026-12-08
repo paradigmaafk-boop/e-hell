@@ -200,6 +200,65 @@ MEMO_SLIDES = [
 MONTHS_RU = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
              'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
 
+PEARL_GRID = 13
+PEARL_TYPES = {
+    'coral': {'name': 'Коралл', 'income': 60, 'cost': 1, 'color': '#e8789c'},
+    'grove': {'name': 'Роща кораллов', 'income': 100, 'cost': 2, 'color': '#f2a65a'},
+    's': {'name': 'Скопление (S)', 'income': 360, 'cost': 4, 'color': '#5bc0be'},
+    'm': {'name': 'Скопление (M)', 'income': 600, 'cost': 6, 'color': '#6d8fd6'},
+    'l': {'name': 'Скопление (L)', 'income': 960, 'cost': 8, 'color': '#a47bd6'},
+    'deep': {'name': 'Глубинное скопление', 'income': 1000, 'cost': 10, 'color': '#e4bd58'},
+}
+PEARL_SPAWNS = [
+    {'id': 'A', 'q': 0, 'r': 0, 'name': 'Точка A'},
+    {'id': 'B', 'q': PEARL_GRID - 1, 'r': 0, 'name': 'Точка B'},
+    {'id': 'C', 'q': 0, 'r': PEARL_GRID - 1, 'name': 'Точка C'},
+    {'id': 'D', 'q': PEARL_GRID - 1, 'r': PEARL_GRID - 1, 'name': 'Точка D'},
+]
+
+
+def build_pearl_map():
+    """Схема карты «Жемчуг»: 13×13 гексов, четыре угловые точки появления."""
+    blocks = []
+    center = (PEARL_GRID - 1) / 2
+    for r in range(PEARL_GRID):
+        for q in range(PEARL_GRID):
+            ring = int(max(abs(q - center), abs(r - center)))
+            if ring <= 1:
+                type_id = 'deep'
+            elif ring == 2:
+                type_id = 'l'
+            elif ring == 3:
+                type_id = 'm'
+            elif ring == 4:
+                type_id = 's'
+            elif ring == 5:
+                type_id = 'grove'
+            else:
+                type_id = 'coral'
+            kind = PEARL_TYPES[type_id]
+            blocks.append({
+                'id': f'{q}:{r}', 'q': q, 'r': r, 'type': type_id,
+                'income': kind['income'], 'cost': kind['cost'],
+            })
+    return {'version': 1, 'grid': PEARL_GRID, 'budget': 120,
+            'blocks': blocks, 'spawns': PEARL_SPAWNS}
+
+
+def get_pearl_map_data():
+    raw = get_setting('pearl_map_data', '')
+    if raw:
+        try:
+            data = json.loads(raw)
+            if isinstance(data, dict) and data.get('blocks'):
+                data.setdefault('grid', PEARL_GRID)
+                data.setdefault('budget', 120)
+                data.setdefault('spawns', PEARL_SPAWNS)
+                return data
+        except Exception as e:
+            print(f"pearl map load skipped: {e}")
+    return build_pearl_map()
+
 
 def format_site_date(value):
     """Дата в формате «27 октября 2026» для карточки статистики."""
@@ -1911,6 +1970,66 @@ def state_view():
                            my_maps=(get_state_maps_for_user(user[0]) if user else []),
                            is_admin=is_admin(),
                            is_logged_in=bool(user))
+
+
+@app.route('/state/pearl')
+def state_pearl():
+    pearl = get_pearl_map_data()
+    return render_template(
+        'pearl.html',
+        pearl=pearl,
+        pearl_json=json.dumps(pearl, ensure_ascii=False),
+        is_admin=is_admin(),
+        pearl_types=PEARL_TYPES,
+    )
+
+
+@app.route('/state/pearl/save', methods=['POST'])
+@admin_required
+def state_pearl_save():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get('blocks'), list):
+        return jsonify({'success': False, 'error': 'Некорректные данные карты.'}), 400
+    try:
+        grid = int(data.get('grid', PEARL_GRID))
+        budget = int(data.get('budget', 120))
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'Неверная сетка или бюджет.'}), 400
+    if grid < 5 or grid > 30 or budget < 1 or budget > 10000:
+        return jsonify({'success': False, 'error': 'Сетка или бюджет вне допустимого диапазона.'}), 400
+
+    clean = []
+    seen = set()
+    for item in data['blocks']:
+        if not isinstance(item, dict):
+            continue
+        try:
+            q = int(item.get('q'))
+            r = int(item.get('r'))
+            income = int(item.get('income', 0))
+            cost = int(item.get('cost', 1))
+        except (TypeError, ValueError):
+            continue
+        type_id = str(item.get('type', 'coral'))
+        if q < 0 or r < 0 or q >= grid or r >= grid or type_id not in PEARL_TYPES:
+            continue
+        if income < 0 or income > 100000 or cost < 0 or cost > 100:
+            continue
+        block_id = f'{q}:{r}'
+        if block_id in seen:
+            continue
+        seen.add(block_id)
+        clean.append({'id': block_id, 'q': q, 'r': r, 'type': type_id,
+                      'income': income, 'cost': cost})
+    if not clean:
+        return jsonify({'success': False, 'error': 'В карте нет корректных блоков.'}), 400
+
+    payload = {'version': 1, 'grid': grid, 'budget': budget,
+               'blocks': clean, 'spawns': PEARL_SPAWNS}
+    if not set_setting('pearl_map_data', json.dumps(payload, ensure_ascii=False)):
+        return jsonify({'success': False, 'error': 'Не удалось сохранить карту.'}), 500
+    increment_counter('admin_actions')
+    return jsonify({'success': True})
 
 
 @app.route('/state/draw')

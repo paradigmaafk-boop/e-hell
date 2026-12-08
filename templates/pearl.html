@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Карта «Жемчуг» | [HEL] Ацкое Пламя</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Forum&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <style>
+        .pearl-note {
+            margin: 0.8rem 0 1rem;
+            color: var(--muted);
+            font-size: 0.82rem;
+            line-height: 1.55;
+        }
+        .pearl-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 330px;
+            gap: 1rem;
+            align-items: start;
+        }
+        .pearl-map-card {
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background:
+                radial-gradient(circle at 50% 45%, rgba(40, 110, 90, 0.22), transparent 60%),
+                rgba(7, 15, 12, 0.88);
+            padding: 0.7rem;
+            overflow: auto;
+        }
+        .pearl-map-card svg { display: block; width: 100%; height: auto; max-height: 76vh; margin: auto; }
+        .pearl-cell { cursor: pointer; transition: filter 0.15s ease, stroke-width 0.15s ease; }
+        .pearl-cell:hover { filter: brightness(1.2); }
+        .pearl-cell.selected { stroke: #fff0b3; stroke-width: 3; }
+        .pearl-cell.route { stroke: #ffe066; stroke-width: 2.4; filter: brightness(1.18); }
+        .pearl-cell text { pointer-events: none; font-family: 'Inter', sans-serif; }
+        .pearl-income { font-size: 11px; font-weight: 800; fill: #fff8e7; text-anchor: middle; }
+        .pearl-cost { font-size: 9px; font-weight: 700; fill: #ffe0a3; text-anchor: middle; }
+        .pearl-spawn-label { font-family: 'Forum', serif; font-size: 17px; font-weight: 700; fill: #fff4c7; text-anchor: middle; }
+        .pearl-route-line { fill: none; stroke: #ffe066; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.95; pointer-events: none; }
+        .pearl-panel {
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: rgba(10, 5, 3, 0.68);
+            padding: 1rem;
+            max-height: 76vh;
+            overflow-y: auto;
+        }
+        .pearl-panel h2 {
+            font-family: 'Forum', serif;
+            color: var(--accent-warm);
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+            margin-bottom: 0.6rem;
+        }
+        .pearl-panel h3 {
+            color: var(--accent-warm);
+            font-size: 0.72rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin: 1rem 0 0.5rem;
+        }
+        .pearl-panel p, .pearl-panel label { color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
+        .pearl-detail-empty { color: var(--dim); font-size: 0.8rem; padding: 1.2rem 0; text-align: center; }
+        .pearl-detail-top { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.6rem; }
+        .pearl-swatch { width: 18px; height: 18px; border-radius: 5px; border: 1px solid rgba(0,0,0,0.4); flex-shrink: 0; }
+        .pearl-detail-name { font-weight: 800; color: var(--text); font-size: 0.98rem; }
+        .pearl-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin: 0.75rem 0; }
+        .pearl-fact { background: rgba(255,255,255,0.035); border: 1px solid var(--line-soft); border-radius: 8px; padding: 0.5rem; }
+        .pearl-fact span { display: block; color: var(--dim); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 0.15rem; }
+        .pearl-fact b { color: var(--accent-warm); font-size: 0.92rem; }
+        .pearl-field { display: flex; flex-direction: column; gap: 0.22rem; margin-bottom: 0.55rem; }
+        .pearl-field label { color: var(--dim); font-size: 0.68rem; }
+        .pearl-field input, .pearl-field select {
+            padding: 0.45rem 0.55rem; border: 1px solid var(--line); border-radius: 7px;
+            background: rgba(5,2,1,0.65); color: var(--text); font: inherit; font-size: 0.82rem;
+        }
+        .pearl-field input:focus, .pearl-field select:focus { outline: none; border-color: var(--accent); }
+        .pearl-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-top: 0.7rem; }
+        .pearl-status { min-height: 1.1rem; margin-top: 0.55rem; font-size: 0.75rem; color: #9ee6b3; }
+        .pearl-status.error { color: #ff9a87; }
+        .pearl-legend { display: flex; flex-wrap: wrap; gap: 0.45rem 0.8rem; margin-top: 0.8rem; }
+        .pearl-legend span { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--muted); font-size: 0.72rem; }
+        .pearl-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+        .pearl-summary { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-top: 0.8rem; color: var(--dim); font-size: 0.72rem; }
+        .pearl-summary b { color: var(--text); }
+        .pearl-routes { margin-top: 1rem; }
+        .pearl-routes-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+        .pearl-routes-head h2 { font-family: 'Forum', serif; color: var(--accent-warm); letter-spacing: 1px; font-size: 1.2rem; }
+        .pearl-routes-head p { color: var(--dim); font-size: 0.75rem; }
+        .pearl-route-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.55rem; margin-top: 0.7rem; }
+        .pearl-route-card {
+            text-align: left; border: 1px solid var(--line); border-radius: 11px; padding: 0.75rem;
+            background: rgba(10,5,3,0.6); color: var(--muted); cursor: pointer;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .pearl-route-card:hover, .pearl-route-card.active { border-color: var(--accent); background: rgba(255,69,0,0.09); }
+        .pearl-route-card b { display: block; font-family: 'Forum', serif; font-size: 1.1rem; color: var(--accent-warm); }
+        .pearl-route-card .route-income { display: block; color: #9ee6b3; font-size: 0.9rem; font-weight: 700; margin-top: 0.25rem; }
+        .pearl-route-card small { display: block; color: var(--dim); font-size: 0.68rem; margin-top: 0.2rem; }
+        @media (max-width: 920px) {
+            .pearl-layout { grid-template-columns: 1fr; }
+            .pearl-panel { max-height: none; }
+            .pearl-route-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 760px) {
+            .pearl-map-card svg { min-width: 740px; }
+        }
+        @media (max-width: 480px) {
+            .pearl-route-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute;" aria-hidden="true">
+    <defs>
+        <linearGradient id="fireStroke" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ff2200"/><stop offset="40%" stop-color="#ff8800"/>
+            <stop offset="70%" stop-color="#ffcc00"/><stop offset="100%" stop-color="#ff6600"/>
+        </linearGradient>
+        <radialGradient id="axisGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffec80"/><stop offset="40%" stop-color="#ffb800"/>
+            <stop offset="100%" stop-color="#ff4500" stop-opacity="0"/>
+        </radialGradient>
+    </defs>
+</svg>
+
+<div class="wrap">
+    <header class="header">
+        <a href="/" class="brand">
+            <div class="brand-emblem">
+                <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+                    <circle class="ring-outer" cx="30" cy="30" r="24" />
+                    <circle class="ring-inner" cx="30" cy="30" r="18" />
+                    <g class="rotating-group">
+                        <path class="beam" d="M 30 6 L 27 16 L 30 14 L 33 16 Z" />
+                        <path class="beam" d="M 30 54 L 27 44 L 30 46 L 33 44 Z" />
+                        <path class="beam" d="M 6 30 L 16 27 L 14 30 L 16 33 Z" />
+                        <path class="beam" d="M 54 30 L 44 27 L 46 30 L 44 33 Z" />
+                    </g>
+                    <g class="rotating-group-reverse">
+                        <path class="beam-diag" d="M 13 13 L 20 20 L 22 18 L 20 22 Z" />
+                        <path class="beam-diag" d="M 47 47 L 40 40 L 38 42 L 40 38 Z" />
+                        <path class="beam-diag" d="M 47 13 L 40 20 L 42 22 L 38 20 Z" />
+                        <path class="beam-diag" d="M 13 47 L 20 40 L 22 42 L 18 40 Z" />
+                    </g>
+                    <circle class="axis-glow" cx="30" cy="30" r="7" />
+                    <circle class="axis-core" cx="30" cy="30" r="2.4" />
+                </svg>
+            </div>
+            <div class="brand-text"><span class="brand-name">[HEL] Ацкое Пламя</span></div>
+        </a>
+        <div class="header-right">
+            {% if session.get('user_id') %}
+            <span class="user">Привет, <b>{{ session['username'] }}</b></span>
+            <a href="/cabinet" class="link-btn header-link">Кабинет</a>
+            <a href="/logout" class="link-btn header-link">Выйти</a>
+            {% else %}
+            <a href="/register" class="link-btn header-link">Регистрация</a>
+            <a href="/login" class="link-btn header-link">Войти</a>
+            {% endif %}
+            <button class="moon" id="theme-toggle">🌙</button>
+        </div>
+    </header>
+
+    <nav class="nav">
+        <a href="/rating/total"><span class="nav-full">Рейтинг</span><span class="nav-short">Рейтинг</span></a>
+        <a href="/rating/duel"><span class="nav-full">Рейтинг Дуэли</span><span class="nav-short">VS</span></a>
+        <a href="/rating/arcadia"><span class="nav-full">Рейтинг Аркадии</span><span class="nav-short">Аркадия</span></a>
+        <a href="/rating/events"><span class="nav-full">Ивенты</span><span class="nav-short">Ивенты</span></a>
+        <a href="/state" class="active"><span class="nav-full">Штат</span><span class="nav-short">Штат</span></a>
+        <a href="/calculator"><span class="nav-full">Калькулятор</span><span class="nav-short">Калькулятор</span></a>
+        {% if session.get('role') in ['admin', 'super_admin'] %}
+        <a href="/admin" class="nav-admin" title="Админ-панель">⚙</a>
+        {% endif %}
+    </nav>
+
+    <div class="state-tabs">
+        <a href="/state">Инструкция</a>
+        <a href="/state/draw">Нарисовать карту</a>
+        <a href="/state/pearl" class="active">Карта «Жемчуг»</a>
+    </div>
+
+    <div class="page-head">
+        <h1 class="page-title">Карта «Жемчуг»</h1>
+        <p class="page-sub">Четыре точки появления, блоки и приток жемчуга в час.</p>
+    </div>
+
+    <p class="pearl-note">
+        Схема собрана по четырём частям карты. Нажмите на блок, чтобы увидеть стоимость захвата и доход.
+        {% if is_admin %}Админ может править стоимость, доход и бюджет атак, а также посмотреть рекомендуемые маршруты для каждой точки появления.{% endif %}
+    </p>
+
+    <div class="pearl-layout">
+        <section class="pearl-map-card">
+            <svg id="pearlSvg" role="img" aria-label="Интерактивная карта Жемчуг"></svg>
+            <div class="pearl-summary" id="pearlSummary"></div>
+            <div class="pearl-legend" id="pearlLegend"></div>
+        </section>
+
+        <aside class="pearl-panel">
+            <h2>Блок</h2>
+            <div id="pearlDetail">
+                <div class="pearl-detail-empty">Выберите блок на карте</div>
+            </div>
+
+            {% if is_admin %}
+            <h3>Настройка карты</h3>
+            <div class="pearl-field">
+                <label>Бюджет атак на маршрут</label>
+                <input type="number" id="pearlBudget" min="1" max="10000" step="1" value="{{ pearl.budget }}">
+            </div>
+            <div class="pearl-actions">
+                <button type="button" class="btn btn-primary" id="pearlSaveBtn">Сохранить карту</button>
+            </div>
+            <div class="pearl-status" id="pearlStatus"></div>
+            {% endif %}
+        </aside>
+    </div>
+
+    {% if is_admin %}
+    <section class="pearl-routes">
+        <div class="pearl-routes-head">
+            <h2>Рекомендуемые маршруты</h2>
+            <p>Только соседние блоки. Бюджет: <b id="routeBudgetLabel">{{ pearl.budget }}</b> атак.</p>
+        </div>
+        <div class="pearl-route-grid" id="pearlRoutes"></div>
+        <div class="pearl-status" id="routeStatus"></div>
+    </section>
+    {% endif %}
+
+    <a href="/state" class="back-link">← В раздел «Штат»</a>
+</div>
+
+<script>
+    window.PEARL_DATA = {{ pearl_json|safe }};
+    window.PEARL_TYPES = {{ pearl_types|tojson }};
+    window.PEARL_IS_ADMIN = {{ is_admin|tojson }};
+</script>
+<script>
+    (function () {
+        const DATA = window.PEARL_DATA;
+        const TYPES = window.PEARL_TYPES;
+        const IS_ADMIN = window.PEARL_IS_ADMIN;
+        const svg = document.getElementById('pearlSvg');
+        if (!svg || !DATA || !Array.isArray(DATA.blocks)) return;
+
+        const S = 34;
+        const PAD = 44;
+        const grid = Number(DATA.grid || 13);
+        const byId = new Map(DATA.blocks.map(b => [b.id, b]));
+        const cellNodes = new Map();
+        const center = (b) => {
+            const x = PAD + Math.sqrt(3) * S * (b.q + (b.r % 2) / 2);
+            const y = PAD + 1.5 * S * b.r;
+            return {x, y};
+        };
+        const hexPoints = (cx, cy) => {
+            const pts = [];
+            for (let i = 0; i < 6; i++) {
+                const ang = Math.PI / 180 * (60 * i + 30);
+                pts.push((cx + S * Math.cos(ang)).toFixed(1) + ',' + (cy + S * Math.sin(ang)).toFixed(1));
+            }
+            return pts.join(' ');
+        };
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const width = PAD * 2 + Math.sqrt(3) * S * (grid + 0.5);
+        const height = PAD * 2 + 1.5 * S * (grid - 1) + 2 * S;
+        svg.setAttribute('viewBox', '0 0 ' + Math.ceil(width) + ' ' + Math.ceil(height));
+
+        const bg = document.createElementNS(svgNS, 'rect');
+        bg.setAttribute('x', 0); bg.setAttribute('y', 0);
+        bg.setAttribute('width', Math.ceil(width)); bg.setAttribute('height', Math.ceil(height));
+        bg.setAttribute('fill', '#07130e');
+        svg.appendChild(bg);
+
+        const routeLayer = document.createElementNS(svgNS, 'g');
+        svg.appendChild(routeLayer);
+
+        let selectedId = null;
+        let activeRoute = [];
+        let routeLine = null;
+
+        function neighbors(q, r) {
+            const even = r % 2 === 0;
+            const dirs = even
+                ? [[-1, -1], [0, -1], [-1, 0], [1, 0], [-1, 1], [0, 1]]
+                : [[0, -1], [1, -1], [-1, 0], [1, 0], [0, 1], [1, 1]];
+            return dirs.map(([dq, dr]) => byId.get((q + dq) + ':' + (r + dr))).filter(Boolean);
+        }
+
+        function drawMap() {
+            svg.querySelectorAll('.pearl-cell').forEach(n => n.remove());
+            cellNodes.clear();
+            const spawns = new Map((DATA.spawns || []).map(s => [s.q + ':' + s.r, s]));
+            DATA.blocks.forEach(b => {
+                const {x, y} = center(b);
+                const kind = TYPES[b.type] || TYPES.coral;
+                const g = document.createElementNS(svgNS, 'g');
+                g.setAttribute('class', 'pearl-cell');
+                g.dataset.id = b.id;
+                const poly = document.createElementNS(svgNS, 'polygon');
+                poly.setAttribute('points', hexPoints(x, y));
+                poly.setAttribute('fill', kind.color);
+                poly.setAttribute('fill-opacity', '0.78');
+                poly.setAttribute('stroke', 'rgba(4, 14, 10, 0.95)');
+                poly.setAttribute('stroke-width', '1.2');
+                g.appendChild(poly);
+
+                const income = document.createElementNS(svgNS, 'text');
+                income.setAttribute('x', x); income.setAttribute('y', y - 3);
+                income.setAttribute('class', 'pearl-income');
+                income.textContent = b.income;
+                g.appendChild(income);
+
+                const cost = document.createElementNS(svgNS, 'text');
+                cost.setAttribute('x', x); cost.setAttribute('y', y + 11);
+                cost.setAttribute('class', 'pearl-cost');
+                cost.textContent = '⚔ ' + b.cost;
+                g.appendChild(cost);
+
+                const sp = spawns.get(b.id);
+                if (sp) {
+                    const ring = document.createElementNS(svgNS, 'circle');
+                    ring.setAttribute('cx', x); ring.setAttribute('cy', y);
+                    ring.setAttribute('r', S * 0.82);
+                    ring.setAttribute('fill', 'none');
+                    ring.setAttribute('stroke', '#fff0a8');
+                    ring.setAttribute('stroke-width', '2.5');
+                    ring.setAttribute('stroke-dasharray', '6 4');
+                    g.appendChild(ring);
+                    const label = document.createElementNS(svgNS, 'text');
+                    label.setAttribute('x', x); label.setAttribute('y', y - S - 7);
+                    label.setAttribute('class', 'pearl-spawn-label');
+                    label.textContent = sp.id;
+                    g.appendChild(label);
+                }
+                g.addEventListener('click', () => selectBlock(b.id));
+                svg.appendChild(g);
+                cellNodes.set(b.id, g);
+            });
+            updateRouteVisual();
+            updateSummary();
+            updateLegend();
+        }
+
+        function updateSummary() {
+            const totalIncome = DATA.blocks.reduce((sum, b) => sum + Number(b.income || 0), 0);
+            const totalCost = DATA.blocks.reduce((sum, b) => sum + Number(b.cost || 0), 0);
+            const el = document.getElementById('pearlSummary');
+            if (el) el.innerHTML = 'Блоков: <b>' + DATA.blocks.length + '</b> · Общий приток: <b>' + totalIncome + ' жемчуга/час</b> · Сумма атак на всю карту: <b>' + totalCost + '</b>';
+        }
+
+        function updateLegend() {
+            const el = document.getElementById('pearlLegend');
+            if (!el) return;
+            el.innerHTML = Object.entries(TYPES).map(([id, t]) =>
+                '<span><i style="background:' + t.color + '"></i>' + t.name + ' · ' + t.income + '/ч · ' + t.cost + ' атак</span>'
+            ).join('');
+        }
+
+        function selectBlock(id) {
+            const b = byId.get(id);
+            if (!b) return;
+            selectedId = id;
+            cellNodes.forEach((node, nid) => node.classList.toggle('selected', nid === id));
+            renderDetail(b);
+        }
+
+        function renderDetail(b) {
+            const kind = TYPES[b.type] || TYPES.coral;
+            const el = document.getElementById('pearlDetail');
+            if (!el) return;
+            if (!IS_ADMIN) {
+                el.innerHTML =
+                    '<div class="pearl-detail-top"><span class="pearl-swatch" style="background:' + kind.color + '"></span>' +
+                    '<span class="pearl-detail-name">' + kind.name + '</span></div>' +
+                    '<div class="pearl-facts"><div class="pearl-fact"><span>Жемчуг в час</span><b>' + b.income + '</b></div>' +
+                    '<div class="pearl-fact"><span>Нужно атак</span><b>' + b.cost + '</b></div></div>' +
+                    '<p>Захватывать можно только блоки, прилегающие к уже занятой территории.</p>';
+                return;
+            }
+            el.innerHTML =
+                '<div class="pearl-detail-top"><span class="pearl-swatch" style="background:' + kind.color + '"></span>' +
+                '<span class="pearl-detail-name">' + kind.name + '</span></div>' +
+                '<div class="pearl-facts"><div class="pearl-fact"><span>Жемчуг в час</span><b>' + b.income + '</b></div>' +
+                '<div class="pearl-fact"><span>Нужно атак</span><b>' + b.cost + '</b></div></div>' +
+                '<div class="pearl-field"><label>Тип блока</label><select id="pearlType">' +
+                Object.entries(TYPES).map(([id, t]) => '<option value="' + id + '" ' + (id === b.type ? 'selected' : '') + '>' + t.name + '</option>').join('') +
+                '</select></div>' +
+                '<div class="pearl-field"><label>Жемчуг в час</label><input type="number" id="pearlIncome" min="0" max="100000" value="' + b.income + '"></div>' +
+                '<div class="pearl-field"><label>Стоимость, атак</label><input type="number" id="pearlCost" min="0" max="100" value="' + b.cost + '"></div>' +
+                '<div class="pearl-actions"><button type="button" class="btn btn-primary" id="pearlApplyBtn">Применить</button></div>';
+            document.getElementById('pearlType').addEventListener('change', (e) => {
+                const t = TYPES[e.target.value];
+                if (t) {
+                    document.getElementById('pearlIncome').value = t.income;
+                    document.getElementById('pearlCost').value = t.cost;
+                }
+            });
+            document.getElementById('pearlApplyBtn').addEventListener('click', () => {
+                b.type = document.getElementById('pearlType').value;
+                b.income = Math.max(0, Math.min(100000, Number(document.getElementById('pearlIncome').value) || 0));
+                b.cost = Math.max(0, Math.min(100, Number(document.getElementById('pearlCost').value) || 0));
+                drawMap();
+                selectBlock(b.id);
+                if (window.PEARL_IS_ADMIN) computeRoutes();
+            });
+        }
+
+        function updateRouteVisual() {
+            if (routeLine) { routeLine.remove(); routeLine = null; }
+            cellNodes.forEach(node => node.classList.remove('route'));
+            if (!activeRoute.length) return;
+            const pts = activeRoute.map(id => center(byId.get(id)));
+            routeLine = document.createElementNS(svgNS, 'polyline');
+            routeLine.setAttribute('class', 'pearl-route-line');
+            routeLine.setAttribute('points', pts.map(p => p.x + ',' + p.y).join(' '));
+            routeLayer.innerHTML = '';
+            routeLayer.appendChild(routeLine);
+            // Линия маршрута должна быть поверх гексов.
+            svg.appendChild(routeLayer);
+            activeRoute.forEach(id => cellNodes.get(id)?.classList.add('route'));
+        }
+
+        function routeFor(spawn) {
+            const start = byId.get(spawn.q + ':' + spawn.r);
+            if (!start) return null;
+            const budget = Number(document.getElementById('pearlBudget')?.value || DATA.budget || 120);
+            const BEAM = 90;
+            let beam = [{path: [start.id], visited: new Set([start.id]), cost: 0, income: start.income}];
+            let best = beam[0];
+            for (let step = 0; step < 80; step++) {
+                const next = [];
+                for (const state of beam) {
+                    const last = byId.get(state.path[state.path.length - 1]);
+                    for (const nb of neighbors(last.q, last.r)) {
+                        if (state.visited.has(nb.id)) continue;
+                        const cost = state.cost + Number(nb.cost || 0);
+                        if (cost > budget) continue;
+                        const visited = new Set(state.visited);
+                        visited.add(nb.id);
+                        const candidate = {path: state.path.concat(nb.id), visited, cost, income: state.income + Number(nb.income || 0)};
+                        next.push(candidate);
+                        if (candidate.income > best.income || (candidate.income === best.income && candidate.cost < best.cost)) best = candidate;
+                    }
+                }
+                if (!next.length) break;
+                next.sort((a, b) => (b.income - a.income) || (a.cost - b.cost));
+                beam = next.slice(0, BEAM);
+            }
+            return best;
+        }
+
+        function computeRoutes() {
+            if (!IS_ADMIN) return;
+            const wrap = document.getElementById('pearlRoutes');
+            if (!wrap) return;
+            const budget = Number(document.getElementById('pearlBudget')?.value || DATA.budget || 120);
+            DATA.budget = budget;
+            document.getElementById('routeBudgetLabel').textContent = budget;
+            routeStatus('', false);
+            const results = (DATA.spawns || []).map(spawn => ({spawn, route: routeFor(spawn)}));
+            wrap.innerHTML = '';
+            results.forEach(({spawn, route}, idx) => {
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'pearl-route-card' + (idx === 0 ? ' active' : '');
+                card.innerHTML = '<b>Точка ' + spawn.id + '</b>' +
+                    '<span class="route-income">+' + (route ? route.income : 0) + ' жемчуга/час</span>' +
+                    '<small>' + (route ? route.path.length + ' блоков · ' + route.cost + ' атак' : 'Нет маршрута') + '</small>';
+                card.addEventListener('click', () => {
+                    wrap.querySelectorAll('.pearl-route-card').forEach(c => c.classList.remove('active'));
+                    card.classList.add('active');
+                    activeRoute = route ? route.path.slice() : [];
+                    updateRouteVisual();
+                });
+                wrap.appendChild(card);
+            });
+            if (results[0]?.route) {
+                activeRoute = results[0].route.path.slice();
+                updateRouteVisual();
+            }
+        }
+
+        function routeStatus(text, error) {
+            const el = document.getElementById('routeStatus');
+            if (!el) return;
+            el.textContent = text || '';
+            el.classList.toggle('error', !!error);
+        }
+
+        async function saveMap() {
+            const status = document.getElementById('pearlStatus');
+            const budget = Number(document.getElementById('pearlBudget').value);
+            try {
+                DATA.budget = budget;
+                const res = await fetch('/state/pearl/save', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(DATA)
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) throw new Error(json.error || 'Ошибка сохранения');
+                status.textContent = 'Карта сохранена.';
+                status.classList.remove('error');
+                computeRoutes();
+            } catch (e) {
+                status.textContent = e.message || 'Не удалось сохранить карту.';
+                status.classList.add('error');
+            }
+        }
+
+        drawMap();
+        if (IS_ADMIN) {
+            document.getElementById('pearlSaveBtn')?.addEventListener('click', saveMap);
+            document.getElementById('pearlBudget')?.addEventListener('change', computeRoutes);
+            computeRoutes();
+        }
+    })();
+</script>
+</body>
+</html>
