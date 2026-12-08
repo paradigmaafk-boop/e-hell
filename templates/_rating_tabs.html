@@ -1,0 +1,17 @@
+<nav class="rating-subtabs" aria-label="Разделы рейтинга">
+    <a href="/rating/total" class="{% if rating_type == 'total' %}active{% endif %}">
+        <span class="rt-num">01</span><span>Общий</span>
+    </a>
+    <a href="/rating/duel" class="{% if rating_type == 'duel' %}active{% endif %}">
+        <span class="rt-num">02</span><span>Дуэль</span>
+    </a>
+    <a href="/rating/arcadia" class="{% if rating_type == 'arcadia' %}active{% endif %}">
+        <span class="rt-num">03</span><span>Аркадия</span>
+    </a>
+    <a href="/rating/events" class="{% if rating_type == 'events' %}active{% endif %}">
+        <span class="rt-num">04</span><span>Ивенты</span>
+    </a>
+    <a href="/rating/apples" class="{% if rating_type == 'apples' %}active{% endif %}">
+        <span class="rt-num">05</span><span>Яблоки</span>
+    </a>
+</nav>

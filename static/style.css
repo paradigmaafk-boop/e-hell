@@ -457,6 +457,86 @@ body.light-theme .lang-switch { background: #fff; }
 }
 .nav::-webkit-scrollbar { display: none; }
 
+.rating-subtabs {
+    position: relative;
+    display: flex;
+    gap: 0;
+    margin: 1rem 0 1.25rem;
+    padding: 0.35rem;
+    border: 1px solid rgba(255, 184, 0, 0.24);
+    border-radius: 13px;
+    background:
+        linear-gradient(180deg, rgba(40, 20, 8, 0.72), rgba(8, 3, 1, 0.82));
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 220, 150, 0.06);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.rating-subtabs::-webkit-scrollbar { display: none; }
+.rating-subtabs a {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 104px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.7rem 0.75rem 0.65rem;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    color: #a98f72;
+    text-decoration: none;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.rating-subtabs a + a { border-left-color: rgba(255, 184, 0, 0.11); border-radius: 0; }
+.rating-subtabs a:hover {
+    color: #ffe0a0;
+    background: rgba(255, 140, 0, 0.07);
+}
+.rating-subtabs a.active {
+    color: #fff3cd;
+    border-color: rgba(255, 184, 0, 0.42);
+    border-radius: 9px;
+    background:
+        linear-gradient(135deg, rgba(255, 69, 0, 0.28), rgba(255, 160, 20, 0.12) 55%, rgba(255, 210, 80, 0.08));
+    box-shadow: inset 0 0 18px rgba(255, 120, 0, 0.12), 0 0 18px rgba(255, 100, 0, 0.14);
+}
+.rating-subtabs a.active::after {
+    content: "";
+    position: absolute;
+    left: 18%;
+    right: 18%;
+    bottom: 3px;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, #ffb300, #ff5a00, transparent);
+    box-shadow: 0 0 10px rgba(255, 120, 0, 0.65);
+}
+.rating-subtabs .rt-num {
+    color: rgba(255, 184, 80, 0.45);
+    font-size: 0.58rem;
+    font-weight: 800;
+    letter-spacing: 0;
+}
+.rating-subtabs a.active .rt-num { color: #ffca63; }
+@media (max-width: 640px) {
+    .rating-subtabs { margin: 0.8rem 0 1rem; padding: 0.25rem; }
+    .rating-subtabs a {
+        flex: 0 0 auto;
+        min-width: 86px;
+        padding: 0.62rem 0.55rem;
+        font-size: 0.7rem;
+        letter-spacing: 0.8px;
+        gap: 0.3rem;
+    }
+    .rating-subtabs .rt-num { display: none; }
+}
+
 .nav a {
     color: var(--muted);
     text-decoration: none;

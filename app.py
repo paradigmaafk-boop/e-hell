@@ -748,6 +748,19 @@ def index():
 # РЕЙТИНГИ
 # ============================================================
 
+@app.route('/rating/apples')
+def rating_apples():
+    count_once('visits', 'counted_visit')
+    rows = get_apples_ranking()
+    total_apples = sum(row[1] for row in rows)
+    return render_template(
+        'rating_apples.html',
+        rating_type='apples',
+        rows=rows,
+        total_apples=total_apples,
+    )
+
+
 @app.route('/rating/<rating_type>')
 def rating_view(rating_type):
     count_once('visits', 'counted_visit')

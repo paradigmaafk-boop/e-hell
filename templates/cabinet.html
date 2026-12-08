@@ -834,10 +834,10 @@
     </header>
 
     <nav class="nav" style="margin-bottom: 1.25rem;">
-        <a href="/rating/total">Рейтинг</a>
-        <a href="/rating/duel">Дуэль</a>
-        <a href="/rating/arcadia">Аркадия</a>
-        <a href="/rating/events">Ивенты</a>
+        <a href="/rating/total" class="{% if request.path.startswith('/rating') %}active{% endif %}">
+            <span class="nav-full">Рейтинги</span>
+            <span class="nav-short">Рейтинги</span>
+        </a>
         {% if state_available %}
         <a href="/state">Карты</a>
         {% endif %}

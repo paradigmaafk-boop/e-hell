@@ -656,21 +656,9 @@
     </header>
 
     <nav class="nav">
-        <a href="/rating/total">
-            <span class="nav-full">Рейтинг</span>
-            <span class="nav-short">Рейтинг</span>
-        </a>
-        <a href="/rating/duel">
-            <span class="nav-full">Рейтинг Дуэли</span>
-            <span class="nav-short">VS</span>
-        </a>
-        <a href="/rating/arcadia">
-            <span class="nav-full">Рейтинг Аркадии</span>
-            <span class="nav-short">Аркадия</span>
-        </a>
-        <a href="/rating/events">
-            <span class="nav-full">Ивенты</span>
-            <span class="nav-short">Ивенты</span>
+        <a href="/rating/total" class="{% if request.path.startswith('/rating') %}active{% endif %}">
+            <span class="nav-full">Рейтинги</span>
+            <span class="nav-short">Рейтинги</span>
         </a>
         {% if state_available %}
         <a href="/state">
@@ -692,20 +680,8 @@
         <aside class="side-nav">
             <div class="side-title">Разделы</div>
 
-            <a href="/rating/total" class="side-btn">
-                Рейтинг
-                <span class="arrow">→</span>
-            </a>
-            <a href="/rating/duel" class="side-btn">
-                Рейтинг Дуэли
-                <span class="arrow">→</span>
-            </a>
-            <a href="/rating/arcadia" class="side-btn">
-                Рейтинг Аркадии
-                <span class="arrow">→</span>
-            </a>
-            <a href="/rating/events" class="side-btn">
-                Ивенты
+            <a href="/rating/total" class="side-btn {% if request.path.startswith('/rating') %}active{% endif %}">
+                Рейтинги
                 <span class="arrow">→</span>
             </a>
             {% if state_available %}
