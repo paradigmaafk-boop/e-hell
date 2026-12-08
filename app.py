@@ -201,30 +201,6 @@ MONTHS_RU = ['января', 'февраля', 'марта', 'апреля', 'м
              'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
 
 
-def build_pearl_map():
-    """Карта «Жемчуг», собранная по разметке блоков с игрового скриншота."""
-    path = os.path.join(os.path.dirname(__file__), 'static', 'pearl_layout.json')
-    with open(path, encoding='utf-8') as f:
-        data = json.load(f)
-    data['version'] = 3
-    data.setdefault('budget', 120)
-    return data
-
-
-def get_pearl_map_data():
-    raw = get_setting('pearl_map_data', '')
-    if raw:
-        try:
-            data = json.loads(raw)
-            if (isinstance(data, dict) and data.get('version', 0) >= 3
-                    and data.get('blocks')):
-                data.setdefault('budget', 120)
-                return data
-        except Exception as e:
-            print(f"pearl map load skipped: {e}")
-    return build_pearl_map()
-
-
 def format_site_date(value):
     """Дата в формате «27 октября 2026» для карточки статистики."""
     raw = str(value or '')[:10]
@@ -1939,48 +1915,7 @@ def state_view():
 
 @app.route('/state/pearl')
 def state_pearl():
-    pearl = get_pearl_map_data()
-    user_id = session.get('user_id')
-    paint = {'colors': {}, 'labels': {}}
-    if user_id:
-        raw = get_setting(f'pearl_paint_{user_id}', '')
-        if raw:
-            try:
-                saved = json.loads(raw)
-                if isinstance(saved, dict):
-                    paint['colors'] = saved.get('colors') or {}
-                    paint['labels'] = saved.get('labels') or {}
-            except Exception as e:
-                print(f"pearl paint load skipped: {e}")
-    return render_template(
-        'pearl.html',
-        pearl=pearl,
-        pearl_json=json.dumps(pearl, ensure_ascii=False),
-        pearl_paint_json=json.dumps(paint, ensure_ascii=False),
-        is_admin=is_admin(),
-        is_logged_in=bool(user_id),
-    )
-
-
-@app.route('/state/pearl/paint', methods=['POST'])
-@login_required
-def state_pearl_paint():
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        return jsonify({'success': False, 'error': 'Некорректные данные.'}), 400
-    valid_ids = {b['id'] for b in get_pearl_map_data().get('blocks', [])}
-    colors = {}
-    labels = {}
-    for block_id, color in (data.get('colors') or {}).items():
-        if block_id in valid_ids and isinstance(color, str) and re.match(r'^#[0-9a-fA-F]{6}$', color):
-            colors[block_id] = color
-    for block_id, label in (data.get('labels') or {}).items():
-        if block_id in valid_ids and isinstance(label, str) and label.strip():
-            labels[block_id] = label.strip()[:80]
-    payload = {'colors': colors, 'labels': labels}
-    if not set_setting(f'pearl_paint_{session["user_id"]}', json.dumps(payload, ensure_ascii=False)):
-        return jsonify({'success': False, 'error': 'Не удалось сохранить карту.'}), 500
-    return jsonify({'success': True})
+    return redirect(url_for('state_draw', season='pearl'))
 
 
 @app.route('/state/draw')
@@ -2024,7 +1959,7 @@ def state_map_save():
     union_name = (data.get('union_name') or '').strip()
     legend = data.get('legend') or []
     cells = data.get('cells') or []
-    if season not in ('s1', 's2', 's3', 's4'):
+    if season not in ('s1', 's2', 's3', 's4', 'pearl'):
         return jsonify({'success': False, 'error': 'Неверный сезон.'}), 400
     if not version_name or not state_name or not union_name:
         return jsonify({'success': False, 'error': 'Заполните название версии, штат и союз.'}), 400

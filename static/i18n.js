@@ -57,6 +57,8 @@
         "Ивенты": "Events",
         "Ивентов": "Events",
         "Штат": "State",
+        "Карты": "Maps",
+        "Жемчуг": "Pearl",
         "Карта штата": "State map",
         "Калькулятор": "Calculator",
         "Калькулятор навыков": "Skill calculator",
