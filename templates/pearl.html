@@ -35,10 +35,12 @@
         .pearl-cell { cursor: pointer; transition: filter 0.15s ease, stroke-width 0.15s ease; }
         .pearl-cell:hover { filter: brightness(1.2); }
         .pearl-cell.selected { stroke: #fff0b3; stroke-width: 3; }
-        .pearl-cell.route { stroke: #ffe066; stroke-width: 2.4; filter: brightness(1.18); }
+        .pearl-cell.selected rect { stroke: #fff0b3; stroke-width: 3; }
+        .pearl-cell.route { stroke: #ffe066; stroke-width: 2.8; filter: brightness(1.18); }
+        .pearl-cell.route rect { stroke: #ffe066; stroke-width: 2.8; }
         .pearl-cell text { pointer-events: none; font-family: 'Inter', sans-serif; }
-        .pearl-income { font-size: 11px; font-weight: 800; fill: #fff8e7; text-anchor: middle; }
-        .pearl-cost { font-size: 9px; font-weight: 700; fill: #ffe0a3; text-anchor: middle; }
+        .pearl-income { font-size: 12px; font-weight: 800; fill: #fff8e7; text-anchor: middle; }
+        .pearl-cost { font-size: 10px; font-weight: 700; fill: #ffe0a3; text-anchor: middle; }
         .pearl-spawn-label { font-family: 'Forum', serif; font-size: 17px; font-weight: 700; fill: #fff4c7; text-anchor: middle; }
         .pearl-route-line { fill: none; stroke: #ffe066; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.95; pointer-events: none; }
         .pearl-panel {
@@ -249,27 +251,25 @@
         const svg = document.getElementById('pearlSvg');
         if (!svg || !DATA || !Array.isArray(DATA.blocks)) return;
 
-        const S = 34;
-        const PAD = 44;
+        const S = 54;
+        const GAP = 4;
+        const PAD = 34;
         const grid = Number(DATA.grid || 13);
         const byId = new Map(DATA.blocks.map(b => [b.id, b]));
         const cellNodes = new Map();
         const center = (b) => {
-            const x = PAD + Math.sqrt(3) * S * (b.q + (b.r % 2) / 2);
-            const y = PAD + 1.5 * S * b.r;
+            const x = PAD + b.q * (S + GAP) + S / 2;
+            const y = PAD + b.r * (S + GAP) + S / 2;
             return {x, y};
         };
-        const hexPoints = (cx, cy) => {
-            const pts = [];
-            for (let i = 0; i < 6; i++) {
-                const ang = Math.PI / 180 * (60 * i + 30);
-                pts.push((cx + S * Math.cos(ang)).toFixed(1) + ',' + (cy + S * Math.sin(ang)).toFixed(1));
-            }
-            return pts.join(' ');
+        const rectPos = (b) => {
+            const x = PAD + b.q * (S + GAP);
+            const y = PAD + b.r * (S + GAP);
+            return {x, y};
         };
         const svgNS = 'http://www.w3.org/2000/svg';
-        const width = PAD * 2 + Math.sqrt(3) * S * (grid + 0.5);
-        const height = PAD * 2 + 1.5 * S * (grid - 1) + 2 * S;
+        const width = PAD * 2 + grid * S + (grid - 1) * GAP;
+        const height = width;
         svg.setAttribute('viewBox', '0 0 ' + Math.ceil(width) + ' ' + Math.ceil(height));
 
         const bg = document.createElementNS(svgNS, 'rect');
@@ -286,10 +286,7 @@
         let routeLine = null;
 
         function neighbors(q, r) {
-            const even = r % 2 === 0;
-            const dirs = even
-                ? [[-1, -1], [0, -1], [-1, 0], [1, 0], [-1, 1], [0, 1]]
-                : [[0, -1], [1, -1], [-1, 0], [1, 0], [0, 1], [1, 1]];
+            const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
             return dirs.map(([dq, dr]) => byId.get((q + dq) + ':' + (r + dr))).filter(Boolean);
         }
 
@@ -299,42 +296,50 @@
             const spawns = new Map((DATA.spawns || []).map(s => [s.q + ':' + s.r, s]));
             DATA.blocks.forEach(b => {
                 const {x, y} = center(b);
+                const pos = rectPos(b);
                 const kind = TYPES[b.type] || TYPES.coral;
                 const g = document.createElementNS(svgNS, 'g');
                 g.setAttribute('class', 'pearl-cell');
                 g.dataset.id = b.id;
-                const poly = document.createElementNS(svgNS, 'polygon');
-                poly.setAttribute('points', hexPoints(x, y));
-                poly.setAttribute('fill', kind.color);
-                poly.setAttribute('fill-opacity', '0.78');
-                poly.setAttribute('stroke', 'rgba(4, 14, 10, 0.95)');
-                poly.setAttribute('stroke-width', '1.2');
-                g.appendChild(poly);
+                const rect = document.createElementNS(svgNS, 'rect');
+                rect.setAttribute('x', pos.x);
+                rect.setAttribute('y', pos.y);
+                rect.setAttribute('width', S);
+                rect.setAttribute('height', S);
+                rect.setAttribute('rx', '4');
+                rect.setAttribute('fill', kind.color);
+                rect.setAttribute('fill-opacity', '0.88');
+                rect.setAttribute('stroke', 'rgba(4, 14, 10, 0.95)');
+                rect.setAttribute('stroke-width', '1.2');
+                g.appendChild(rect);
 
                 const income = document.createElementNS(svgNS, 'text');
-                income.setAttribute('x', x); income.setAttribute('y', y - 3);
+                income.setAttribute('x', x); income.setAttribute('y', y - 4);
                 income.setAttribute('class', 'pearl-income');
                 income.textContent = b.income;
                 g.appendChild(income);
 
                 const cost = document.createElementNS(svgNS, 'text');
-                cost.setAttribute('x', x); cost.setAttribute('y', y + 11);
+                cost.setAttribute('x', x); cost.setAttribute('y', y + 12);
                 cost.setAttribute('class', 'pearl-cost');
                 cost.textContent = '⚔ ' + b.cost;
                 g.appendChild(cost);
 
                 const sp = spawns.get(b.id);
                 if (sp) {
-                    const ring = document.createElementNS(svgNS, 'circle');
-                    ring.setAttribute('cx', x); ring.setAttribute('cy', y);
-                    ring.setAttribute('r', S * 0.82);
+                    const ring = document.createElementNS(svgNS, 'rect');
+                    ring.setAttribute('x', pos.x + 2);
+                    ring.setAttribute('y', pos.y + 2);
+                    ring.setAttribute('width', S - 4);
+                    ring.setAttribute('height', S - 4);
+                    ring.setAttribute('rx', '4');
                     ring.setAttribute('fill', 'none');
                     ring.setAttribute('stroke', '#fff0a8');
                     ring.setAttribute('stroke-width', '2.5');
                     ring.setAttribute('stroke-dasharray', '6 4');
                     g.appendChild(ring);
                     const label = document.createElementNS(svgNS, 'text');
-                    label.setAttribute('x', x); label.setAttribute('y', y - S - 7);
+                    label.setAttribute('x', x); label.setAttribute('y', pos.y - 8);
                     label.setAttribute('class', 'pearl-spawn-label');
                     label.textContent = sp.id;
                     g.appendChild(label);
