@@ -253,28 +253,32 @@
 
         const S = 54;
         const GAP = 4;
-        const PAD = 34;
+        const PAD = 20;
         const grid = Number(DATA.grid || 13);
         const byId = new Map(DATA.blocks.map(b => [b.id, b]));
         const cellNodes = new Map();
-        const center = (b) => {
-            const x = PAD + b.q * (S + GAP) + S / 2;
-            const y = PAD + b.r * (S + GAP) + S / 2;
-            return {x, y};
-        };
-        const rectPos = (b) => {
-            const x = PAD + b.q * (S + GAP);
-            const y = PAD + b.r * (S + GAP);
-            return {x, y};
-        };
+        // Ширины и высоты намеренно разные: на карте есть вытянутые,
+        // крупные и мелкие прямоугольные блоки.
+        const COLS = [58, 42, 66, 48, 72, 44, 62, 50, 68, 46, 74, 40, 60];
+        const ROWS = [54, 68, 42, 72, 46, 62, 50, 74, 44, 66, 40, 70, 48];
+        const colW = grid === 13 ? COLS.slice() : Array(grid).fill(S);
+        const rowH = grid === 13 ? ROWS.slice() : Array(grid).fill(S);
+        const colX = [];
+        const rowY = [];
+        let cursor = PAD;
+        for (let i = 0; i < grid; i++) { colX.push(cursor); cursor += colW[i] + GAP; }
+        const mapW = cursor - GAP + PAD;
+        cursor = PAD;
+        for (let i = 0; i < grid; i++) { rowY.push(cursor); cursor += rowH[i] + GAP; }
+        const mapH = cursor - GAP + PAD;
+        const center = (b) => ({x: colX[b.q] + colW[b.q] / 2, y: rowY[b.r] + rowH[b.r] / 2});
+        const rectPos = (b) => ({x: colX[b.q], y: rowY[b.r]});
         const svgNS = 'http://www.w3.org/2000/svg';
-        const width = PAD * 2 + grid * S + (grid - 1) * GAP;
-        const height = width;
-        svg.setAttribute('viewBox', '0 0 ' + Math.ceil(width) + ' ' + Math.ceil(height));
+        svg.setAttribute('viewBox', '0 0 ' + Math.ceil(mapW) + ' ' + Math.ceil(mapH));
 
         const bg = document.createElementNS(svgNS, 'rect');
         bg.setAttribute('x', 0); bg.setAttribute('y', 0);
-        bg.setAttribute('width', Math.ceil(width)); bg.setAttribute('height', Math.ceil(height));
+        bg.setAttribute('width', Math.ceil(mapW)); bg.setAttribute('height', Math.ceil(mapH));
         bg.setAttribute('fill', '#07130e');
         svg.appendChild(bg);
 
@@ -304,8 +308,8 @@
                 const rect = document.createElementNS(svgNS, 'rect');
                 rect.setAttribute('x', pos.x);
                 rect.setAttribute('y', pos.y);
-                rect.setAttribute('width', S);
-                rect.setAttribute('height', S);
+                rect.setAttribute('width', colW[b.q]);
+                rect.setAttribute('height', rowH[b.r]);
                 rect.setAttribute('rx', '4');
                 rect.setAttribute('fill', kind.color);
                 rect.setAttribute('fill-opacity', '0.88');
@@ -330,8 +334,8 @@
                     const ring = document.createElementNS(svgNS, 'rect');
                     ring.setAttribute('x', pos.x + 2);
                     ring.setAttribute('y', pos.y + 2);
-                    ring.setAttribute('width', S - 4);
-                    ring.setAttribute('height', S - 4);
+                    ring.setAttribute('width', colW[b.q] - 4);
+                    ring.setAttribute('height', rowH[b.r] - 4);
                     ring.setAttribute('rx', '4');
                     ring.setAttribute('fill', 'none');
                     ring.setAttribute('stroke', '#fff0a8');
