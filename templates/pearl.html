@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Карта «Жемчуг» | [HEL] Ацкое Пламя</title>
+    <title>РљР°СЂС‚Р° В«Р–РµРјС‡СѓРіВ» | [HEL] РђС†РєРѕРµ РџР»Р°РјСЏ</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Forum&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -39,9 +39,9 @@
         .pearl-cell.route { stroke: #ffe066; stroke-width: 2.8; filter: brightness(1.18); }
         .pearl-cell.route rect { stroke: #ffe066; stroke-width: 2.8; }
         .pearl-cell text { pointer-events: none; font-family: 'Inter', sans-serif; }
-        .pearl-income { font-size: 12px; font-weight: 800; fill: #fff8e7; text-anchor: middle; }
-        .pearl-cost { font-size: 10px; font-weight: 700; fill: #ffe0a3; text-anchor: middle; }
-        .pearl-spawn-label { font-family: 'Forum', serif; font-size: 17px; font-weight: 700; fill: #fff4c7; text-anchor: middle; }
+        .pearl-income { font-size: 9px; font-weight: 800; fill: #fff8e7; text-anchor: middle; }
+        .pearl-cost { font-size: 7.5px; font-weight: 700; fill: #ffe0a3; text-anchor: middle; }
+        .pearl-spawn-label { font-family: 'Forum', serif; font-size: 13px; font-weight: 700; fill: #fff4c7; text-anchor: middle; }
         .pearl-route-line { fill: none; stroke: #ffe066; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.95; pointer-events: none; }
         .pearl-panel {
             border: 1px solid var(--line);
@@ -154,70 +154,70 @@
                     <circle class="axis-core" cx="30" cy="30" r="2.4" />
                 </svg>
             </div>
-            <div class="brand-text"><span class="brand-name">[HEL] Ацкое Пламя</span></div>
+            <div class="brand-text"><span class="brand-name">[HEL] РђС†РєРѕРµ РџР»Р°РјСЏ</span></div>
         </a>
         <div class="header-right">
             {% if session.get('user_id') %}
-            <span class="user">Привет, <b>{{ session['username'] }}</b></span>
-            <a href="/cabinet" class="link-btn header-link">Кабинет</a>
-            <a href="/logout" class="link-btn header-link">Выйти</a>
+            <span class="user">РџСЂРёРІРµС‚, <b>{{ session['username'] }}</b></span>
+            <a href="/cabinet" class="link-btn header-link">РљР°Р±РёРЅРµС‚</a>
+            <a href="/logout" class="link-btn header-link">Р’С‹Р№С‚Рё</a>
             {% else %}
-            <a href="/register" class="link-btn header-link">Регистрация</a>
-            <a href="/login" class="link-btn header-link">Войти</a>
+            <a href="/register" class="link-btn header-link">Р РµРіРёСЃС‚СЂР°С†РёСЏ</a>
+            <a href="/login" class="link-btn header-link">Р’РѕР№С‚Рё</a>
             {% endif %}
-            <button class="moon" id="theme-toggle">🌙</button>
+            <button class="moon" id="theme-toggle">рџЊ™</button>
         </div>
     </header>
 
     <nav class="nav">
-        <a href="/rating/total"><span class="nav-full">Рейтинг</span><span class="nav-short">Рейтинг</span></a>
-        <a href="/rating/duel"><span class="nav-full">Рейтинг Дуэли</span><span class="nav-short">VS</span></a>
-        <a href="/rating/arcadia"><span class="nav-full">Рейтинг Аркадии</span><span class="nav-short">Аркадия</span></a>
-        <a href="/rating/events"><span class="nav-full">Ивенты</span><span class="nav-short">Ивенты</span></a>
-        <a href="/state" class="active"><span class="nav-full">Штат</span><span class="nav-short">Штат</span></a>
-        <a href="/calculator"><span class="nav-full">Калькулятор</span><span class="nav-short">Калькулятор</span></a>
+        <a href="/rating/total"><span class="nav-full">Р РµР№С‚РёРЅРі</span><span class="nav-short">Р РµР№С‚РёРЅРі</span></a>
+        <a href="/rating/duel"><span class="nav-full">Р РµР№С‚РёРЅРі Р”СѓСЌР»Рё</span><span class="nav-short">VS</span></a>
+        <a href="/rating/arcadia"><span class="nav-full">Р РµР№С‚РёРЅРі РђСЂРєР°РґРёРё</span><span class="nav-short">РђСЂРєР°РґРёСЏ</span></a>
+        <a href="/rating/events"><span class="nav-full">РРІРµРЅС‚С‹</span><span class="nav-short">РРІРµРЅС‚С‹</span></a>
+        <a href="/state" class="active"><span class="nav-full">РЁС‚Р°С‚</span><span class="nav-short">РЁС‚Р°С‚</span></a>
+        <a href="/calculator"><span class="nav-full">РљР°Р»СЊРєСѓР»СЏС‚РѕСЂ</span><span class="nav-short">РљР°Р»СЊРєСѓР»СЏС‚РѕСЂ</span></a>
         {% if session.get('role') in ['admin', 'super_admin'] %}
-        <a href="/admin" class="nav-admin" title="Админ-панель">⚙</a>
+        <a href="/admin" class="nav-admin" title="РђРґРјРёРЅ-РїР°РЅРµР»СЊ">вљ™</a>
         {% endif %}
     </nav>
 
     <div class="state-tabs">
-        <a href="/state">Инструкция</a>
-        <a href="/state/draw">Нарисовать карту</a>
-        <a href="/state/pearl" class="active">Карта «Жемчуг»</a>
+        <a href="/state">РРЅСЃС‚СЂСѓРєС†РёСЏ</a>
+        <a href="/state/draw">РќР°СЂРёСЃРѕРІР°С‚СЊ РєР°СЂС‚Сѓ</a>
+        <a href="/state/pearl" class="active">РљР°СЂС‚Р° В«Р–РµРјС‡СѓРіВ»</a>
     </div>
 
     <div class="page-head">
-        <h1 class="page-title">Карта «Жемчуг»</h1>
-        <p class="page-sub">Четыре точки появления, блоки и приток жемчуга в час.</p>
+        <h1 class="page-title">РљР°СЂС‚Р° В«Р–РµРјС‡СѓРіВ»</h1>
+        <p class="page-sub">Р§РµС‚С‹СЂРµ С‚РѕС‡РєРё РїРѕСЏРІР»РµРЅРёСЏ, Р±Р»РѕРєРё Рё РїСЂРёС‚РѕРє Р¶РµРјС‡СѓРіР° РІ С‡Р°СЃ.</p>
     </div>
 
     <p class="pearl-note">
-        Схема собрана по четырём частям карты. Нажмите на блок, чтобы увидеть стоимость захвата и доход.
-        {% if is_admin %}Админ может править стоимость, доход и бюджет атак, а также посмотреть рекомендуемые маршруты для каждой точки появления.{% endif %}
+        РЎС…РµРјР° СЃРѕР±СЂР°РЅР° РїРѕ С‡РµС‚С‹СЂС‘Рј С‡Р°СЃС‚СЏРј РєР°СЂС‚С‹. РќР°Р¶РјРёС‚Рµ РЅР° Р±Р»РѕРє, С‡С‚РѕР±С‹ СѓРІРёРґРµС‚СЊ СЃС‚РѕРёРјРѕСЃС‚СЊ Р·Р°С…РІР°С‚Р° Рё РґРѕС…РѕРґ.
+        {% if is_admin %}РђРґРјРёРЅ РјРѕР¶РµС‚ РїСЂР°РІРёС‚СЊ СЃС‚РѕРёРјРѕСЃС‚СЊ, РґРѕС…РѕРґ Рё Р±СЋРґР¶РµС‚ Р°С‚Р°Рє, Р° С‚Р°РєР¶Рµ РїРѕСЃРјРѕС‚СЂРµС‚СЊ СЂРµРєРѕРјРµРЅРґСѓРµРјС‹Рµ РјР°СЂС€СЂСѓС‚С‹ РґР»СЏ РєР°Р¶РґРѕР№ С‚РѕС‡РєРё РїРѕСЏРІР»РµРЅРёСЏ.{% endif %}
     </p>
 
     <div class="pearl-layout">
         <section class="pearl-map-card">
-            <svg id="pearlSvg" role="img" aria-label="Интерактивная карта Жемчуг"></svg>
+            <svg id="pearlSvg" role="img" aria-label="РРЅС‚РµСЂР°РєС‚РёРІРЅР°СЏ РєР°СЂС‚Р° Р–РµРјС‡СѓРі"></svg>
             <div class="pearl-summary" id="pearlSummary"></div>
             <div class="pearl-legend" id="pearlLegend"></div>
         </section>
 
         <aside class="pearl-panel">
-            <h2>Блок</h2>
+            <h2>Р‘Р»РѕРє</h2>
             <div id="pearlDetail">
-                <div class="pearl-detail-empty">Выберите блок на карте</div>
+                <div class="pearl-detail-empty">Р’С‹Р±РµСЂРёС‚Рµ Р±Р»РѕРє РЅР° РєР°СЂС‚Рµ</div>
             </div>
 
             {% if is_admin %}
-            <h3>Настройка карты</h3>
+            <h3>РќР°СЃС‚СЂРѕР№РєР° РєР°СЂС‚С‹</h3>
             <div class="pearl-field">
-                <label>Бюджет атак на маршрут</label>
+                <label>Р‘СЋРґР¶РµС‚ Р°С‚Р°Рє РЅР° РјР°СЂС€СЂСѓС‚</label>
                 <input type="number" id="pearlBudget" min="1" max="10000" step="1" value="{{ pearl.budget }}">
             </div>
             <div class="pearl-actions">
-                <button type="button" class="btn btn-primary" id="pearlSaveBtn">Сохранить карту</button>
+                <button type="button" class="btn btn-primary" id="pearlSaveBtn">РЎРѕС…СЂР°РЅРёС‚СЊ РєР°СЂС‚Сѓ</button>
             </div>
             <div class="pearl-status" id="pearlStatus"></div>
             {% endif %}
@@ -227,15 +227,15 @@
     {% if is_admin %}
     <section class="pearl-routes">
         <div class="pearl-routes-head">
-            <h2>Рекомендуемые маршруты</h2>
-            <p>Только соседние блоки. Бюджет: <b id="routeBudgetLabel">{{ pearl.budget }}</b> атак.</p>
+            <h2>Р РµРєРѕРјРµРЅРґСѓРµРјС‹Рµ РјР°СЂС€СЂСѓС‚С‹</h2>
+            <p>РўРѕР»СЊРєРѕ СЃРѕСЃРµРґРЅРёРµ Р±Р»РѕРєРё. Р‘СЋРґР¶РµС‚: <b id="routeBudgetLabel">{{ pearl.budget }}</b> Р°С‚Р°Рє.</p>
         </div>
         <div class="pearl-route-grid" id="pearlRoutes"></div>
         <div class="pearl-status" id="routeStatus"></div>
     </section>
     {% endif %}
 
-    <a href="/state" class="back-link">← В раздел «Штат»</a>
+    <a href="/state" class="back-link">в†ђ Р’ СЂР°Р·РґРµР» В«РЁС‚Р°С‚В»</a>
 </div>
 
 <script>
@@ -251,28 +251,13 @@
         const svg = document.getElementById('pearlSvg');
         if (!svg || !DATA || !Array.isArray(DATA.blocks)) return;
 
-        const S = 54;
-        const GAP = 4;
-        const PAD = 20;
-        const grid = Number(DATA.grid || 13);
         const byId = new Map(DATA.blocks.map(b => [b.id, b]));
         const cellNodes = new Map();
-        // Ширины и высоты намеренно разные: на карте есть вытянутые,
-        // крупные и мелкие прямоугольные блоки.
-        const COLS = [58, 42, 66, 48, 72, 44, 62, 50, 68, 46, 74, 40, 60];
-        const ROWS = [54, 68, 42, 72, 46, 62, 50, 74, 44, 66, 40, 70, 48];
-        const colW = grid === 13 ? COLS.slice() : Array(grid).fill(S);
-        const rowH = grid === 13 ? ROWS.slice() : Array(grid).fill(S);
-        const colX = [];
-        const rowY = [];
-        let cursor = PAD;
-        for (let i = 0; i < grid; i++) { colX.push(cursor); cursor += colW[i] + GAP; }
-        const mapW = cursor - GAP + PAD;
-        cursor = PAD;
-        for (let i = 0; i < grid; i++) { rowY.push(cursor); cursor += rowH[i] + GAP; }
-        const mapH = cursor - GAP + PAD;
-        const center = (b) => ({x: colX[b.q] + colW[b.q] / 2, y: rowY[b.r] + rowH[b.r] / 2});
-        const rectPos = (b) => ({x: colX[b.q], y: rowY[b.r]});
+        const mapW = Number(DATA.map_width || 732);
+        const mapH = Number(DATA.map_height || 788);
+        const INSET = 2;
+        const center = (b) => ({x: b.x + b.w / 2, y: b.y + b.h / 2});
+        const rectPos = (b) => ({x: b.x + INSET, y: b.y + INSET, w: b.w - INSET * 2, h: b.h - INSET * 2});
         const svgNS = 'http://www.w3.org/2000/svg';
         svg.setAttribute('viewBox', '0 0 ' + Math.ceil(mapW) + ' ' + Math.ceil(mapH));
 
@@ -289,15 +274,29 @@
         let activeRoute = [];
         let routeLine = null;
 
-        function neighbors(q, r) {
-            const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
-            return dirs.map(([dq, dr]) => byId.get((q + dq) + ':' + (r + dr))).filter(Boolean);
+        const neighborsById = new Map();
+        const allBlocks = DATA.blocks;
+        function adjacent(a, b) {
+            const sideBySide = Math.abs((a.x + a.w) - b.x) < 0.8 || Math.abs((b.x + b.w) - a.x) < 0.8;
+            const aboveBelow = Math.abs((a.y + a.h) - b.y) < 0.8 || Math.abs((b.y + b.h) - a.y) < 0.8;
+            const overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+            const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+            return (sideBySide && overlapY > 1) || (aboveBelow && overlapX > 1);
+        }
+        allBlocks.forEach(b => neighborsById.set(b.id, []));
+        for (let i = 0; i < allBlocks.length; i++) {
+            for (let j = i + 1; j < allBlocks.length; j++) {
+                if (adjacent(allBlocks[i], allBlocks[j])) {
+                    neighborsById.get(allBlocks[i].id).push(allBlocks[j]);
+                    neighborsById.get(allBlocks[j].id).push(allBlocks[i]);
+                }
+            }
         }
 
         function drawMap() {
             svg.querySelectorAll('.pearl-cell').forEach(n => n.remove());
             cellNodes.clear();
-            const spawns = new Map((DATA.spawns || []).map(s => [s.q + ':' + s.r, s]));
+            const spawns = new Map((DATA.spawns || []).map(s => [s.block, s]));
             DATA.blocks.forEach(b => {
                 const {x, y} = center(b);
                 const pos = rectPos(b);
@@ -308,13 +307,13 @@
                 const rect = document.createElementNS(svgNS, 'rect');
                 rect.setAttribute('x', pos.x);
                 rect.setAttribute('y', pos.y);
-                rect.setAttribute('width', colW[b.q]);
-                rect.setAttribute('height', rowH[b.r]);
-                rect.setAttribute('rx', '4');
-                rect.setAttribute('fill', kind.color);
-                rect.setAttribute('fill-opacity', '0.88');
+                rect.setAttribute('width', Math.max(2, pos.w));
+                rect.setAttribute('height', Math.max(2, pos.h));
+                rect.setAttribute('rx', '2');
+                rect.setAttribute('fill', b.color || kind.color);
+                rect.setAttribute('fill-opacity', '0.94');
                 rect.setAttribute('stroke', 'rgba(4, 14, 10, 0.95)');
-                rect.setAttribute('stroke-width', '1.2');
+                rect.setAttribute('stroke-width', '1');
                 g.appendChild(rect);
 
                 const income = document.createElementNS(svgNS, 'text');
@@ -326,7 +325,7 @@
                 const cost = document.createElementNS(svgNS, 'text');
                 cost.setAttribute('x', x); cost.setAttribute('y', y + 12);
                 cost.setAttribute('class', 'pearl-cost');
-                cost.textContent = '⚔ ' + b.cost;
+                cost.textContent = 'вљ” ' + b.cost;
                 g.appendChild(cost);
 
                 const sp = spawns.get(b.id);
@@ -334,9 +333,9 @@
                     const ring = document.createElementNS(svgNS, 'rect');
                     ring.setAttribute('x', pos.x + 2);
                     ring.setAttribute('y', pos.y + 2);
-                    ring.setAttribute('width', colW[b.q] - 4);
-                    ring.setAttribute('height', rowH[b.r] - 4);
-                    ring.setAttribute('rx', '4');
+                    ring.setAttribute('width', Math.max(2, pos.w - 4));
+                    ring.setAttribute('height', Math.max(2, pos.h - 4));
+                    ring.setAttribute('rx', '2');
                     ring.setAttribute('fill', 'none');
                     ring.setAttribute('stroke', '#fff0a8');
                     ring.setAttribute('stroke-width', '2.5');
@@ -361,14 +360,14 @@
             const totalIncome = DATA.blocks.reduce((sum, b) => sum + Number(b.income || 0), 0);
             const totalCost = DATA.blocks.reduce((sum, b) => sum + Number(b.cost || 0), 0);
             const el = document.getElementById('pearlSummary');
-            if (el) el.innerHTML = 'Блоков: <b>' + DATA.blocks.length + '</b> · Общий приток: <b>' + totalIncome + ' жемчуга/час</b> · Сумма атак на всю карту: <b>' + totalCost + '</b>';
+            if (el) el.innerHTML = 'Р‘Р»РѕРєРѕРІ: <b>' + DATA.blocks.length + '</b> В· РћР±С‰РёР№ РїСЂРёС‚РѕРє: <b>' + totalIncome + ' Р¶РµРјС‡СѓРіР°/С‡Р°СЃ</b> В· РЎСѓРјРјР° Р°С‚Р°Рє РЅР° РІСЃСЋ РєР°СЂС‚Сѓ: <b>' + totalCost + '</b>';
         }
 
         function updateLegend() {
             const el = document.getElementById('pearlLegend');
             if (!el) return;
             el.innerHTML = Object.entries(TYPES).map(([id, t]) =>
-                '<span><i style="background:' + t.color + '"></i>' + t.name + ' · ' + t.income + '/ч · ' + t.cost + ' атак</span>'
+                '<span><i style="background:' + t.color + '"></i>' + t.name + ' В· ' + t.income + '/С‡ В· ' + t.cost + ' Р°С‚Р°Рє</span>'
             ).join('');
         }
 
@@ -386,24 +385,24 @@
             if (!el) return;
             if (!IS_ADMIN) {
                 el.innerHTML =
-                    '<div class="pearl-detail-top"><span class="pearl-swatch" style="background:' + kind.color + '"></span>' +
+                    '<div class="pearl-detail-top"><span class="pearl-swatch" style="background:' + (b.color || kind.color) + '"></span>' +
                     '<span class="pearl-detail-name">' + kind.name + '</span></div>' +
-                    '<div class="pearl-facts"><div class="pearl-fact"><span>Жемчуг в час</span><b>' + b.income + '</b></div>' +
-                    '<div class="pearl-fact"><span>Нужно атак</span><b>' + b.cost + '</b></div></div>' +
-                    '<p>Захватывать можно только блоки, прилегающие к уже занятой территории.</p>';
+                    '<div class="pearl-facts"><div class="pearl-fact"><span>Р–РµРјС‡СѓРі РІ С‡Р°СЃ</span><b>' + b.income + '</b></div>' +
+                    '<div class="pearl-fact"><span>РќСѓР¶РЅРѕ Р°С‚Р°Рє</span><b>' + b.cost + '</b></div></div>' +
+                    '<p>Р—Р°С…РІР°С‚С‹РІР°С‚СЊ РјРѕР¶РЅРѕ С‚РѕР»СЊРєРѕ Р±Р»РѕРєРё, РїСЂРёР»РµРіР°СЋС‰РёРµ Рє СѓР¶Рµ Р·Р°РЅСЏС‚РѕР№ С‚РµСЂСЂРёС‚РѕСЂРёРё.</p>';
                 return;
             }
             el.innerHTML =
-                '<div class="pearl-detail-top"><span class="pearl-swatch" style="background:' + kind.color + '"></span>' +
+                '<div class="pearl-detail-top"><span class="pearl-swatch" style="background:' + (b.color || kind.color) + '"></span>' +
                 '<span class="pearl-detail-name">' + kind.name + '</span></div>' +
-                '<div class="pearl-facts"><div class="pearl-fact"><span>Жемчуг в час</span><b>' + b.income + '</b></div>' +
-                '<div class="pearl-fact"><span>Нужно атак</span><b>' + b.cost + '</b></div></div>' +
-                '<div class="pearl-field"><label>Тип блока</label><select id="pearlType">' +
+                '<div class="pearl-facts"><div class="pearl-fact"><span>Р–РµРјС‡СѓРі РІ С‡Р°СЃ</span><b>' + b.income + '</b></div>' +
+                '<div class="pearl-fact"><span>РќСѓР¶РЅРѕ Р°С‚Р°Рє</span><b>' + b.cost + '</b></div></div>' +
+                '<div class="pearl-field"><label>РўРёРї Р±Р»РѕРєР°</label><select id="pearlType">' +
                 Object.entries(TYPES).map(([id, t]) => '<option value="' + id + '" ' + (id === b.type ? 'selected' : '') + '>' + t.name + '</option>').join('') +
                 '</select></div>' +
-                '<div class="pearl-field"><label>Жемчуг в час</label><input type="number" id="pearlIncome" min="0" max="100000" value="' + b.income + '"></div>' +
-                '<div class="pearl-field"><label>Стоимость, атак</label><input type="number" id="pearlCost" min="0" max="100" value="' + b.cost + '"></div>' +
-                '<div class="pearl-actions"><button type="button" class="btn btn-primary" id="pearlApplyBtn">Применить</button></div>';
+                '<div class="pearl-field"><label>Р–РµРјС‡СѓРі РІ С‡Р°СЃ</label><input type="number" id="pearlIncome" min="0" max="100000" value="' + b.income + '"></div>' +
+                '<div class="pearl-field"><label>РЎС‚РѕРёРјРѕСЃС‚СЊ, Р°С‚Р°Рє</label><input type="number" id="pearlCost" min="0" max="100" value="' + b.cost + '"></div>' +
+                '<div class="pearl-actions"><button type="button" class="btn btn-primary" id="pearlApplyBtn">РџСЂРёРјРµРЅРёС‚СЊ</button></div>';
             document.getElementById('pearlType').addEventListener('change', (e) => {
                 const t = TYPES[e.target.value];
                 if (t) {
@@ -431,13 +430,13 @@
             routeLine.setAttribute('points', pts.map(p => p.x + ',' + p.y).join(' '));
             routeLayer.innerHTML = '';
             routeLayer.appendChild(routeLine);
-            // Линия маршрута должна быть поверх гексов.
+            // Р›РёРЅРёСЏ РјР°СЂС€СЂСѓС‚Р° РґРѕР»Р¶РЅР° Р±С‹С‚СЊ РїРѕРІРµСЂС… РіРµРєСЃРѕРІ.
             svg.appendChild(routeLayer);
             activeRoute.forEach(id => cellNodes.get(id)?.classList.add('route'));
         }
 
         function routeFor(spawn) {
-            const start = byId.get(spawn.q + ':' + spawn.r);
+            const start = byId.get(spawn.block);
             if (!start) return null;
             const budget = Number(document.getElementById('pearlBudget')?.value || DATA.budget || 120);
             const BEAM = 90;
@@ -447,7 +446,7 @@
                 const next = [];
                 for (const state of beam) {
                     const last = byId.get(state.path[state.path.length - 1]);
-                    for (const nb of neighbors(last.q, last.r)) {
+                    for (const nb of (neighborsById.get(last.id) || [])) {
                         if (state.visited.has(nb.id)) continue;
                         const cost = state.cost + Number(nb.cost || 0);
                         if (cost > budget) continue;
@@ -479,9 +478,9 @@
                 const card = document.createElement('button');
                 card.type = 'button';
                 card.className = 'pearl-route-card' + (idx === 0 ? ' active' : '');
-                card.innerHTML = '<b>Точка ' + spawn.id + '</b>' +
-                    '<span class="route-income">+' + (route ? route.income : 0) + ' жемчуга/час</span>' +
-                    '<small>' + (route ? route.path.length + ' блоков · ' + route.cost + ' атак' : 'Нет маршрута') + '</small>';
+                card.innerHTML = '<b>РўРѕС‡РєР° ' + spawn.id + '</b>' +
+                    '<span class="route-income">+' + (route ? route.income : 0) + ' Р¶РµРјС‡СѓРіР°/С‡Р°СЃ</span>' +
+                    '<small>' + (route ? route.path.length + ' Р±Р»РѕРєРѕРІ В· ' + route.cost + ' Р°С‚Р°Рє' : 'РќРµС‚ РјР°СЂС€СЂСѓС‚Р°') + '</small>';
                 card.addEventListener('click', () => {
                     wrap.querySelectorAll('.pearl-route-card').forEach(c => c.classList.remove('active'));
                     card.classList.add('active');
@@ -514,12 +513,12 @@
                     body: JSON.stringify(DATA)
                 });
                 const json = await res.json();
-                if (!res.ok || !json.success) throw new Error(json.error || 'Ошибка сохранения');
-                status.textContent = 'Карта сохранена.';
+                if (!res.ok || !json.success) throw new Error(json.error || 'РћС€РёР±РєР° СЃРѕС…СЂР°РЅРµРЅРёСЏ');
+                status.textContent = 'РљР°СЂС‚Р° СЃРѕС…СЂР°РЅРµРЅР°.';
                 status.classList.remove('error');
                 computeRoutes();
             } catch (e) {
-                status.textContent = e.message || 'Не удалось сохранить карту.';
+                status.textContent = e.message || 'РќРµ СѓРґР°Р»РѕСЃСЊ СЃРѕС…СЂР°РЅРёС‚СЊ РєР°СЂС‚Сѓ.';
                 status.classList.add('error');
             }
         }
@@ -534,3 +533,4 @@
 </script>
 </body>
 </html>
+
