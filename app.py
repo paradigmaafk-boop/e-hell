@@ -200,15 +200,6 @@ MEMO_SLIDES = [
 MONTHS_RU = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
              'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
 
-PEARL_TYPES = {
-    'coral': {'name': 'Коралл', 'income': 60, 'cost': 1, 'color': '#e8789c'},
-    'grove': {'name': 'Роща кораллов', 'income': 100, 'cost': 2, 'color': '#f2a65a'},
-    's': {'name': 'Скопление (S)', 'income': 360, 'cost': 4, 'color': '#5bc0be'},
-    'm': {'name': 'Скопление (M)', 'income': 600, 'cost': 6, 'color': '#6d8fd6'},
-    'l': {'name': 'Скопление (L)', 'income': 960, 'cost': 8, 'color': '#a47bd6'},
-    'deep': {'name': 'Глубинное скопление', 'income': 1000, 'cost': 10, 'color': '#e4bd58'},
-}
-
 
 def build_pearl_map():
     """Карта «Жемчуг», собранная по разметке блоков с игрового скриншота."""
@@ -1949,82 +1940,46 @@ def state_view():
 @app.route('/state/pearl')
 def state_pearl():
     pearl = get_pearl_map_data()
+    user_id = session.get('user_id')
+    paint = {'colors': {}, 'labels': {}}
+    if user_id:
+        raw = get_setting(f'pearl_paint_{user_id}', '')
+        if raw:
+            try:
+                saved = json.loads(raw)
+                if isinstance(saved, dict):
+                    paint['colors'] = saved.get('colors') or {}
+                    paint['labels'] = saved.get('labels') or {}
+            except Exception as e:
+                print(f"pearl paint load skipped: {e}")
     return render_template(
         'pearl.html',
         pearl=pearl,
         pearl_json=json.dumps(pearl, ensure_ascii=False),
+        pearl_paint_json=json.dumps(paint, ensure_ascii=False),
         is_admin=is_admin(),
-        pearl_types=PEARL_TYPES,
+        is_logged_in=bool(user_id),
     )
 
 
-@app.route('/state/pearl/save', methods=['POST'])
-@admin_required
-def state_pearl_save():
+@app.route('/state/pearl/paint', methods=['POST'])
+@login_required
+def state_pearl_paint():
     data = request.get_json(silent=True)
-    if not isinstance(data, dict) or not isinstance(data.get('blocks'), list):
-        return jsonify({'success': False, 'error': 'Некорректные данные карты.'}), 400
-    try:
-        map_width = int(data.get('map_width', 732))
-        map_height = int(data.get('map_height', 788))
-        budget = int(data.get('budget', 120))
-    except (TypeError, ValueError):
-        return jsonify({'success': False, 'error': 'Неверные размеры карты или бюджет.'}), 400
-    if map_width < 100 or map_width > 3000 or map_height < 100 or map_height > 3000:
-        return jsonify({'success': False, 'error': 'Размеры карты вне допустимого диапазона.'}), 400
-    if budget < 1 or budget > 10000:
-        return jsonify({'success': False, 'error': 'Бюджет вне допустимого диапазона.'}), 400
-
-    clean = []
-    seen = set()
-    for item in data['blocks']:
-        if not isinstance(item, dict):
-            continue
-        try:
-            x = float(item.get('x'))
-            y = float(item.get('y'))
-            w = float(item.get('w'))
-            h = float(item.get('h'))
-            income = int(item.get('income', 0))
-            cost = int(item.get('cost', 1))
-        except (TypeError, ValueError):
-            continue
-        type_id = str(item.get('type', 'coral'))
-        block_id = str(item.get('id', '')).strip()
-        if not block_id or block_id in seen or type_id not in PEARL_TYPES:
-            continue
-        if w <= 0 or h <= 0 or x < 0 or y < 0 or x + w > map_width + 2 or y + h > map_height + 2:
-            continue
-        if income < 0 or income > 100000 or cost < 0 or cost > 100:
-            continue
-        seen.add(block_id)
-        color = str(item.get('color', ''))
-        if not re.match(r'^#[0-9a-fA-F]{6}$', color):
-            color = PEARL_TYPES[type_id]['color']
-        clean.append({'id': block_id, 'x': round(x, 1), 'y': round(y, 1),
-                      'w': round(w, 1), 'h': round(h, 1), 'type': type_id,
-                      'income': income, 'cost': cost, 'color': color})
-    if not clean:
-        return jsonify({'success': False, 'error': 'В карте нет корректных блоков.'}), 400
-
-    spawns = []
-    for item in (data.get('spawns') or []):
-        if not isinstance(item, dict):
-            continue
-        sid = str(item.get('id', '')).strip().upper()
-        block_id = str(item.get('block', '')).strip()
-        if sid in ('A', 'B', 'C', 'D') and block_id in seen:
-            spawns.append({'id': sid, 'block': block_id})
-    if len(spawns) != 4:
-        old = get_pearl_map_data()
-        spawns = old.get('spawns', [])
-
-    payload = {'version': 3, 'grid': 0, 'map_width': map_width,
-               'map_height': map_height, 'budget': budget,
-               'blocks': clean, 'spawns': spawns}
-    if not set_setting('pearl_map_data', json.dumps(payload, ensure_ascii=False)):
+    if not isinstance(data, dict):
+        return jsonify({'success': False, 'error': 'Некорректные данные.'}), 400
+    valid_ids = {b['id'] for b in get_pearl_map_data().get('blocks', [])}
+    colors = {}
+    labels = {}
+    for block_id, color in (data.get('colors') or {}).items():
+        if block_id in valid_ids and isinstance(color, str) and re.match(r'^#[0-9a-fA-F]{6}$', color):
+            colors[block_id] = color
+    for block_id, label in (data.get('labels') or {}).items():
+        if block_id in valid_ids and isinstance(label, str) and label.strip():
+            labels[block_id] = label.strip()[:80]
+    payload = {'colors': colors, 'labels': labels}
+    if not set_setting(f'pearl_paint_{session["user_id"]}', json.dumps(payload, ensure_ascii=False)):
         return jsonify({'success': False, 'error': 'Не удалось сохранить карту.'}), 500
-    increment_counter('admin_actions')
     return jsonify({'success': True})
 
 

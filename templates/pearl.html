@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>РљР°СЂС‚Р° В«Р–РµРјС‡СѓРіВ» | [HEL] РђС†РєРѕРµ РџР»Р°РјСЏ</title>
+    <title>Карта «Жемчуг» | [HEL] Ацкое Пламя</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Forum&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -13,106 +13,132 @@
         .pearl-note {
             margin: 0.8rem 0 1rem;
             color: var(--muted);
-            font-size: 0.82rem;
+            font-size: 0.84rem;
             line-height: 1.55;
         }
-        .pearl-layout {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 330px;
-            gap: 1rem;
-            align-items: start;
-        }
-        .pearl-map-card {
+        .pearl-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+            padding: 0.55rem;
             border: 1px solid var(--line);
-            border-radius: 16px;
-            background:
-                radial-gradient(circle at 50% 45%, rgba(40, 110, 90, 0.22), transparent 60%),
-                rgba(7, 15, 12, 0.88);
-            padding: 0.7rem;
+            border-radius: 12px;
+            background: rgba(10,5,3,0.55);
+            margin-bottom: 0.7rem;
+        }
+        .pearl-tool {
+            min-width: 42px;
+            height: 40px;
+            padding: 0 0.65rem;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: rgba(10,5,3,0.65);
+            color: var(--text);
+            font-size: 1rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .pearl-tool:hover, .pearl-tool.active {
+            border-color: var(--accent);
+            background: rgba(255,69,0,0.14);
+        }
+        .pearl-tool.danger:hover { border-color: #e0392b; background: rgba(224,57,43,0.12); }
+        .pearl-palette {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            flex-wrap: wrap;
+            margin-left: 0.25rem;
+        }
+        .pearl-color {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid rgba(0,0,0,0.35);
+            cursor: pointer;
+            padding: 0;
+        }
+        .pearl-color.active { outline: 2px solid #fff; outline-offset: 2px; }
+        .pearl-toolbar-label { color: var(--dim); font-size: 0.72rem; }
+        .pearl-status { margin-left: auto; color: #9ee6b3; font-size: 0.75rem; min-height: 1rem; }
+        .pearl-status.error { color: #ff9a87; }
+        .map-wrap {
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: #fff;
+            padding: 0.4rem;
             overflow: auto;
         }
-        .pearl-map-card svg { display: block; width: 100%; height: auto; max-height: 76vh; margin: auto; }
-        .pearl-cell { cursor: pointer; transition: filter 0.15s ease, stroke-width 0.15s ease; }
-        .pearl-cell:hover { filter: brightness(1.2); }
-        .pearl-cell.selected { stroke: #fff0b3; stroke-width: 3; }
-        .pearl-cell.selected rect { stroke: #fff0b3; stroke-width: 3; }
-        .pearl-cell.route { stroke: #ffe066; stroke-width: 2.8; filter: brightness(1.18); }
-        .pearl-cell.route rect { stroke: #ffe066; stroke-width: 2.8; }
-        .pearl-cell text { pointer-events: none; font-family: 'Inter', sans-serif; }
-        .pearl-income { font-size: 9px; font-weight: 800; fill: #fff8e7; text-anchor: middle; }
-        .pearl-cost { font-size: 7.5px; font-weight: 700; fill: #ffe0a3; text-anchor: middle; }
-        .pearl-spawn-label { font-family: 'Forum', serif; font-size: 13px; font-weight: 700; fill: #fff4c7; text-anchor: middle; }
-        .pearl-route-line { fill: none; stroke: #ffe066; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.95; pointer-events: none; }
-        .pearl-panel {
-            border: 1px solid var(--line);
-            border-radius: 16px;
-            background: rgba(10, 5, 3, 0.68);
+        .map-wrap svg {
+            display: block;
+            width: 100%;
+            height: auto;
+            max-height: 78vh;
+            margin: auto;
+            background: #fff;
+            touch-action: manipulation;
+        }
+        .pearl-cell { cursor: pointer; }
+        .pearl-cell rect { transition: fill 0.12s ease, stroke-width 0.12s ease; }
+        .pearl-cell:hover rect { stroke: #ff6a00; stroke-width: 2.4; }
+        .pearl-label {
+            font-family: 'Inter', sans-serif;
+            font-size: 8px;
+            font-weight: 700;
+            fill: #24160a;
+            text-anchor: middle;
+            pointer-events: none;
+            paint-order: stroke;
+            stroke: #ffffff;
+            stroke-width: 2px;
+            stroke-linejoin: round;
+        }
+        .pearl-hint {
+            margin-top: 0.7rem;
+            color: var(--dim);
+            font-size: 0.76rem;
+        }
+        .pearl-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 5000;
             padding: 1rem;
-            max-height: 76vh;
-            overflow-y: auto;
+            background: rgba(3,0,0,0.75);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
         }
-        .pearl-panel h2 {
-            font-family: 'Forum', serif;
-            color: var(--accent-warm);
-            font-size: 1.2rem;
-            letter-spacing: 1px;
-            margin-bottom: 0.6rem;
+        .pearl-modal.show { display: flex; }
+        .pearl-modal-box {
+            width: min(460px, 100%);
+            border: 1px solid var(--accent);
+            border-radius: 14px;
+            padding: 1.1rem;
+            background: linear-gradient(180deg, #1b0d05, #080302);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.7);
         }
-        .pearl-panel h3 {
-            color: var(--accent-warm);
-            font-size: 0.72rem;
-            letter-spacing: 1.5px;
-            text-transform: uppercase;
-            margin: 1rem 0 0.5rem;
+        .pearl-modal-box h3 { font-family: 'Forum', serif; color: var(--accent-warm); font-size: 1.15rem; margin-bottom: 0.7rem; }
+        .pearl-modal-box label { display: block; color: var(--dim); font-size: 0.72rem; margin-bottom: 0.3rem; }
+        .pearl-modal-box input {
+            width: 100%;
+            padding: 0.5rem 0.6rem;
+            border: 1px solid var(--line);
+            border-radius: 7px;
+            background: rgba(10,5,3,0.8);
+            color: var(--text);
+            font: inherit;
         }
-        .pearl-panel p, .pearl-panel label { color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
-        .pearl-detail-empty { color: var(--dim); font-size: 0.8rem; padding: 1.2rem 0; text-align: center; }
-        .pearl-detail-top { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.6rem; }
-        .pearl-swatch { width: 18px; height: 18px; border-radius: 5px; border: 1px solid rgba(0,0,0,0.4); flex-shrink: 0; }
-        .pearl-detail-name { font-weight: 800; color: var(--text); font-size: 0.98rem; }
-        .pearl-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; margin: 0.75rem 0; }
-        .pearl-fact { background: rgba(255,255,255,0.035); border: 1px solid var(--line-soft); border-radius: 8px; padding: 0.5rem; }
-        .pearl-fact span { display: block; color: var(--dim); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 0.15rem; }
-        .pearl-fact b { color: var(--accent-warm); font-size: 0.92rem; }
-        .pearl-field { display: flex; flex-direction: column; gap: 0.22rem; margin-bottom: 0.55rem; }
-        .pearl-field label { color: var(--dim); font-size: 0.68rem; }
-        .pearl-field input, .pearl-field select {
-            padding: 0.45rem 0.55rem; border: 1px solid var(--line); border-radius: 7px;
-            background: rgba(5,2,1,0.65); color: var(--text); font: inherit; font-size: 0.82rem;
-        }
-        .pearl-field input:focus, .pearl-field select:focus { outline: none; border-color: var(--accent); }
-        .pearl-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-top: 0.7rem; }
-        .pearl-status { min-height: 1.1rem; margin-top: 0.55rem; font-size: 0.75rem; color: #9ee6b3; }
-        .pearl-status.error { color: #ff9a87; }
-        .pearl-legend { display: flex; flex-wrap: wrap; gap: 0.45rem 0.8rem; margin-top: 0.8rem; }
-        .pearl-legend span { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--muted); font-size: 0.72rem; }
-        .pearl-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-        .pearl-summary { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-top: 0.8rem; color: var(--dim); font-size: 0.72rem; }
-        .pearl-summary b { color: var(--text); }
-        .pearl-routes { margin-top: 1rem; }
-        .pearl-routes-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
-        .pearl-routes-head h2 { font-family: 'Forum', serif; color: var(--accent-warm); letter-spacing: 1px; font-size: 1.2rem; }
-        .pearl-routes-head p { color: var(--dim); font-size: 0.75rem; }
-        .pearl-route-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.55rem; margin-top: 0.7rem; }
-        .pearl-route-card {
-            text-align: left; border: 1px solid var(--line); border-radius: 11px; padding: 0.75rem;
-            background: rgba(10,5,3,0.6); color: var(--muted); cursor: pointer;
-            transition: border-color 0.15s ease, background 0.15s ease;
-        }
-        .pearl-route-card:hover, .pearl-route-card.active { border-color: var(--accent); background: rgba(255,69,0,0.09); }
-        .pearl-route-card b { display: block; font-family: 'Forum', serif; font-size: 1.1rem; color: var(--accent-warm); }
-        .pearl-route-card .route-income { display: block; color: #9ee6b3; font-size: 0.9rem; font-weight: 700; margin-top: 0.25rem; }
-        .pearl-route-card small { display: block; color: var(--dim); font-size: 0.68rem; margin-top: 0.2rem; }
-        @media (max-width: 920px) {
-            .pearl-layout { grid-template-columns: 1fr; }
-            .pearl-panel { max-height: none; }
-            .pearl-route-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        }
-        @media (max-width: 760px) {
-            .pearl-map-card svg { min-width: 740px; }
-        }
-        @media (max-width: 480px) {
-            .pearl-route-grid { grid-template-columns: 1fr; }
+        .pearl-modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.8rem; }
+        @media (max-width: 600px) {
+            .pearl-toolbar { gap: 0.35rem; padding: 0.45rem; }
+            .pearl-tool { min-width: 38px; height: 38px; padding: 0 0.5rem; }
+            .pearl-palette { width: 100%; margin-left: 0; }
+            .pearl-status { width: 100%; margin-left: 0; }
+            .map-wrap { padding: 0.2rem; }
         }
     </style>
 </head>
@@ -154,383 +180,265 @@
                     <circle class="axis-core" cx="30" cy="30" r="2.4" />
                 </svg>
             </div>
-            <div class="brand-text"><span class="brand-name">[HEL] РђС†РєРѕРµ РџР»Р°РјСЏ</span></div>
+            <div class="brand-text"><span class="brand-name">[HEL] Ацкое Пламя</span></div>
         </a>
         <div class="header-right">
             {% if session.get('user_id') %}
-            <span class="user">РџСЂРёРІРµС‚, <b>{{ session['username'] }}</b></span>
-            <a href="/cabinet" class="link-btn header-link">РљР°Р±РёРЅРµС‚</a>
-            <a href="/logout" class="link-btn header-link">Р’С‹Р№С‚Рё</a>
+            <span class="user">Привет, <b>{{ session['username'] }}</b></span>
+            <a href="/cabinet" class="link-btn header-link">Кабинет</a>
+            <a href="/logout" class="link-btn header-link">Выйти</a>
             {% else %}
-            <a href="/register" class="link-btn header-link">Р РµРіРёСЃС‚СЂР°С†РёСЏ</a>
-            <a href="/login" class="link-btn header-link">Р’РѕР№С‚Рё</a>
+            <a href="/register" class="link-btn header-link">Регистрация</a>
+            <a href="/login" class="link-btn header-link">Войти</a>
             {% endif %}
-            <button class="moon" id="theme-toggle">рџЊ™</button>
+            <button class="moon" id="theme-toggle">🌙</button>
         </div>
     </header>
 
     <nav class="nav">
-        <a href="/rating/total"><span class="nav-full">Р РµР№С‚РёРЅРі</span><span class="nav-short">Р РµР№С‚РёРЅРі</span></a>
-        <a href="/rating/duel"><span class="nav-full">Р РµР№С‚РёРЅРі Р”СѓСЌР»Рё</span><span class="nav-short">VS</span></a>
-        <a href="/rating/arcadia"><span class="nav-full">Р РµР№С‚РёРЅРі РђСЂРєР°РґРёРё</span><span class="nav-short">РђСЂРєР°РґРёСЏ</span></a>
-        <a href="/rating/events"><span class="nav-full">РРІРµРЅС‚С‹</span><span class="nav-short">РРІРµРЅС‚С‹</span></a>
-        <a href="/state" class="active"><span class="nav-full">РЁС‚Р°С‚</span><span class="nav-short">РЁС‚Р°С‚</span></a>
-        <a href="/calculator"><span class="nav-full">РљР°Р»СЊРєСѓР»СЏС‚РѕСЂ</span><span class="nav-short">РљР°Р»СЊРєСѓР»СЏС‚РѕСЂ</span></a>
+        <a href="/rating/total"><span class="nav-full">Рейтинг</span><span class="nav-short">Рейтинг</span></a>
+        <a href="/rating/duel"><span class="nav-full">Рейтинг Дуэли</span><span class="nav-short">VS</span></a>
+        <a href="/rating/arcadia"><span class="nav-full">Рейтинг Аркадии</span><span class="nav-short">Аркадия</span></a>
+        <a href="/rating/events"><span class="nav-full">Ивенты</span><span class="nav-short">Ивенты</span></a>
+        <a href="/state" class="active"><span class="nav-full">Штат</span><span class="nav-short">Штат</span></a>
+        <a href="/calculator"><span class="nav-full">Калькулятор</span><span class="nav-short">Калькулятор</span></a>
         {% if session.get('role') in ['admin', 'super_admin'] %}
-        <a href="/admin" class="nav-admin" title="РђРґРјРёРЅ-РїР°РЅРµР»СЊ">вљ™</a>
+        <a href="/admin" class="nav-admin" title="Админ-панель">⚙</a>
         {% endif %}
     </nav>
 
     <div class="state-tabs">
-        <a href="/state">РРЅСЃС‚СЂСѓРєС†РёСЏ</a>
-        <a href="/state/draw">РќР°СЂРёСЃРѕРІР°С‚СЊ РєР°СЂС‚Сѓ</a>
-        <a href="/state/pearl" class="active">РљР°СЂС‚Р° В«Р–РµРјС‡СѓРіВ»</a>
+        <a href="/state">Инструкция</a>
+        <a href="/state/draw">Нарисовать карту</a>
+        <a href="/state/pearl" class="active">Карта «Жемчуг»</a>
     </div>
 
     <div class="page-head">
-        <h1 class="page-title">РљР°СЂС‚Р° В«Р–РµРјС‡СѓРіВ»</h1>
-        <p class="page-sub">Р§РµС‚С‹СЂРµ С‚РѕС‡РєРё РїРѕСЏРІР»РµРЅРёСЏ, Р±Р»РѕРєРё Рё РїСЂРёС‚РѕРє Р¶РµРјС‡СѓРіР° РІ С‡Р°СЃ.</p>
+        <h1 class="page-title">Карта «Жемчуг»</h1>
+        <p class="page-sub">Свободная раскраска блоков. Все блоки изначально белые.</p>
     </div>
 
     <p class="pearl-note">
-        РЎС…РµРјР° СЃРѕР±СЂР°РЅР° РїРѕ С‡РµС‚С‹СЂС‘Рј С‡Р°СЃС‚СЏРј РєР°СЂС‚С‹. РќР°Р¶РјРёС‚Рµ РЅР° Р±Р»РѕРє, С‡С‚РѕР±С‹ СѓРІРёРґРµС‚СЊ СЃС‚РѕРёРјРѕСЃС‚СЊ Р·Р°С…РІР°С‚Р° Рё РґРѕС…РѕРґ.
-        {% if is_admin %}РђРґРјРёРЅ РјРѕР¶РµС‚ РїСЂР°РІРёС‚СЊ СЃС‚РѕРёРјРѕСЃС‚СЊ, РґРѕС…РѕРґ Рё Р±СЋРґР¶РµС‚ Р°С‚Р°Рє, Р° С‚Р°РєР¶Рµ РїРѕСЃРјРѕС‚СЂРµС‚СЊ СЂРµРєРѕРјРµРЅРґСѓРµРјС‹Рµ РјР°СЂС€СЂСѓС‚С‹ РґР»СЏ РєР°Р¶РґРѕР№ С‚РѕС‡РєРё РїРѕСЏРІР»РµРЅРёСЏ.{% endif %}
+        Выберите цвет и нажмите на блок. Ластик очищает блок, «А» добавляет подпись.
+        Карта повторяет размеры и расположение блоков со скриншота.
     </p>
 
-    <div class="pearl-layout">
-        <section class="pearl-map-card">
-            <svg id="pearlSvg" role="img" aria-label="РРЅС‚РµСЂР°РєС‚РёРІРЅР°СЏ РєР°СЂС‚Р° Р–РµРјС‡СѓРі"></svg>
-            <div class="pearl-summary" id="pearlSummary"></div>
-            <div class="pearl-legend" id="pearlLegend"></div>
-        </section>
-
-        <aside class="pearl-panel">
-            <h2>Р‘Р»РѕРє</h2>
-            <div id="pearlDetail">
-                <div class="pearl-detail-empty">Р’С‹Р±РµСЂРёС‚Рµ Р±Р»РѕРє РЅР° РєР°СЂС‚Рµ</div>
-            </div>
-
-            {% if is_admin %}
-            <h3>РќР°СЃС‚СЂРѕР№РєР° РєР°СЂС‚С‹</h3>
-            <div class="pearl-field">
-                <label>Р‘СЋРґР¶РµС‚ Р°С‚Р°Рє РЅР° РјР°СЂС€СЂСѓС‚</label>
-                <input type="number" id="pearlBudget" min="1" max="10000" step="1" value="{{ pearl.budget }}">
-            </div>
-            <div class="pearl-actions">
-                <button type="button" class="btn btn-primary" id="pearlSaveBtn">РЎРѕС…СЂР°РЅРёС‚СЊ РєР°СЂС‚Сѓ</button>
-            </div>
-            <div class="pearl-status" id="pearlStatus"></div>
-            {% endif %}
-        </aside>
+    <div class="pearl-toolbar" id="pearlToolbar">
+        <button type="button" class="pearl-tool active" data-tool="paint" title="Красить">✏️</button>
+        <button type="button" class="pearl-tool" data-tool="erase" title="Ластик">◻️</button>
+        <button type="button" class="pearl-tool" data-tool="label" title="Подпись">А</button>
+        <span class="pearl-toolbar-label">Цвет:</span>
+        <div class="pearl-palette" id="pearlPalette"></div>
+        <button type="button" class="pearl-tool" id="pearlSave" title="Сохранить">💾</button>
+        <button type="button" class="pearl-tool" id="pearlPrint" title="Скачать PNG">🖨️</button>
+        <button type="button" class="pearl-tool danger" id="pearlClear" title="Очистить">🗑️</button>
+        <span class="pearl-status" id="pearlStatus"></span>
     </div>
 
-    {% if is_admin %}
-    <section class="pearl-routes">
-        <div class="pearl-routes-head">
-            <h2>Р РµРєРѕРјРµРЅРґСѓРµРјС‹Рµ РјР°СЂС€СЂСѓС‚С‹</h2>
-            <p>РўРѕР»СЊРєРѕ СЃРѕСЃРµРґРЅРёРµ Р±Р»РѕРєРё. Р‘СЋРґР¶РµС‚: <b id="routeBudgetLabel">{{ pearl.budget }}</b> Р°С‚Р°Рє.</p>
-        </div>
-        <div class="pearl-route-grid" id="pearlRoutes"></div>
-        <div class="pearl-status" id="routeStatus"></div>
-    </section>
-    {% endif %}
+    <div class="map-wrap">
+        <svg id="pearlSvg" role="img" aria-label="Карта Жемчуг для раскраски"></svg>
+    </div>
+    <div class="pearl-hint">Клик по блоку красит его выбранным цветом. Подписи и цвета сохраняются в вашем аккаунте.</div>
+</div>
 
-    <a href="/state" class="back-link">в†ђ Р’ СЂР°Р·РґРµР» В«РЁС‚Р°С‚В»</a>
+<div class="pearl-modal" id="labelModal">
+    <div class="pearl-modal-box">
+        <h3>Подпись блока</h3>
+        <label for="labelInput">Текст подписи</label>
+        <input type="text" id="labelInput" maxlength="40" placeholder="Например: 657 HEL">
+        <div class="pearl-modal-actions">
+            <button type="button" class="btn" id="labelCancel">Отмена</button>
+            <button type="button" class="btn btn-primary" id="labelSave">Сохранить</button>
+        </div>
+    </div>
 </div>
 
 <script>
     window.PEARL_DATA = {{ pearl_json|safe }};
-    window.PEARL_TYPES = {{ pearl_types|tojson }};
-    window.PEARL_IS_ADMIN = {{ is_admin|tojson }};
+    window.PEARL_PAINT = {{ pearl_paint_json|safe }};
+    window.PEARL_LOGGED = {{ is_logged_in|tojson }};
 </script>
 <script>
     (function () {
-        const DATA = window.PEARL_DATA;
-        const TYPES = window.PEARL_TYPES;
-        const IS_ADMIN = window.PEARL_IS_ADMIN;
+        const DATA = window.PEARL_DATA || {blocks: []};
+        const PAINT = window.PEARL_PAINT || {colors: {}, labels: {}};
         const svg = document.getElementById('pearlSvg');
-        if (!svg || !DATA || !Array.isArray(DATA.blocks)) return;
+        if (!svg) return;
+        const SVGNS = 'http://www.w3.org/2000/svg';
+        const INSET = 1.5;
+        const COLORS = ['#ff8c1a', '#e53935', '#4dd0e1', '#3949ab', '#aed581', '#43a047', '#ffd166', '#8e24aa'];
+        let selectedColor = COLORS[0];
+        let tool = 'paint';
+        let labelTarget = null;
 
-        const byId = new Map(DATA.blocks.map(b => [b.id, b]));
-        const cellNodes = new Map();
         const mapW = Number(DATA.map_width || 732);
         const mapH = Number(DATA.map_height || 788);
-        const INSET = 2;
-        const center = (b) => ({x: b.x + b.w / 2, y: b.y + b.h / 2});
-        const rectPos = (b) => ({x: b.x + INSET, y: b.y + INSET, w: b.w - INSET * 2, h: b.h - INSET * 2});
-        const svgNS = 'http://www.w3.org/2000/svg';
         svg.setAttribute('viewBox', '0 0 ' + Math.ceil(mapW) + ' ' + Math.ceil(mapH));
 
-        const bg = document.createElementNS(svgNS, 'rect');
-        bg.setAttribute('x', 0); bg.setAttribute('y', 0);
-        bg.setAttribute('width', Math.ceil(mapW)); bg.setAttribute('height', Math.ceil(mapH));
-        bg.setAttribute('fill', '#07130e');
-        svg.appendChild(bg);
+        function center(b) { return {x: b.x + b.w / 2, y: b.y + b.h / 2}; }
 
-        const routeLayer = document.createElementNS(svgNS, 'g');
-        svg.appendChild(routeLayer);
-
-        let selectedId = null;
-        let activeRoute = [];
-        let routeLine = null;
-
-        const neighborsById = new Map();
-        const allBlocks = DATA.blocks;
-        function adjacent(a, b) {
-            const sideBySide = Math.abs((a.x + a.w) - b.x) < 0.8 || Math.abs((b.x + b.w) - a.x) < 0.8;
-            const aboveBelow = Math.abs((a.y + a.h) - b.y) < 0.8 || Math.abs((b.y + b.h) - a.y) < 0.8;
-            const overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
-            const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
-            return (sideBySide && overlapY > 1) || (aboveBelow && overlapX > 1);
-        }
-        allBlocks.forEach(b => neighborsById.set(b.id, []));
-        for (let i = 0; i < allBlocks.length; i++) {
-            for (let j = i + 1; j < allBlocks.length; j++) {
-                if (adjacent(allBlocks[i], allBlocks[j])) {
-                    neighborsById.get(allBlocks[i].id).push(allBlocks[j]);
-                    neighborsById.get(allBlocks[j].id).push(allBlocks[i]);
-                }
-            }
-        }
-
-        function drawMap() {
-            svg.querySelectorAll('.pearl-cell').forEach(n => n.remove());
-            cellNodes.clear();
-            const spawns = new Map((DATA.spawns || []).map(s => [s.block, s]));
+        function render() {
+            svg.innerHTML = '';
+            const bg = document.createElementNS(SVGNS, 'rect');
+            bg.setAttribute('x', 0); bg.setAttribute('y', 0);
+            bg.setAttribute('width', Math.ceil(mapW)); bg.setAttribute('height', Math.ceil(mapH));
+            bg.setAttribute('fill', '#ffffff');
+            svg.appendChild(bg);
             DATA.blocks.forEach(b => {
-                const {x, y} = center(b);
-                const pos = rectPos(b);
-                const kind = TYPES[b.type] || TYPES.coral;
-                const g = document.createElementNS(svgNS, 'g');
+                const g = document.createElementNS(SVGNS, 'g');
                 g.setAttribute('class', 'pearl-cell');
-                g.dataset.id = b.id;
-                const rect = document.createElementNS(svgNS, 'rect');
-                rect.setAttribute('x', pos.x);
-                rect.setAttribute('y', pos.y);
-                rect.setAttribute('width', Math.max(2, pos.w));
-                rect.setAttribute('height', Math.max(2, pos.h));
-                rect.setAttribute('rx', '2');
-                rect.setAttribute('fill', b.color || kind.color);
-                rect.setAttribute('fill-opacity', '0.94');
-                rect.setAttribute('stroke', 'rgba(4, 14, 10, 0.95)');
+                const rect = document.createElementNS(SVGNS, 'rect');
+                rect.setAttribute('x', b.x + INSET);
+                rect.setAttribute('y', b.y + INSET);
+                rect.setAttribute('width', Math.max(2, b.w - INSET * 2));
+                rect.setAttribute('height', Math.max(2, b.h - INSET * 2));
+                rect.setAttribute('fill', PAINT.colors[b.id] || '#ffffff');
+                rect.setAttribute('stroke', '#3d2b1b');
                 rect.setAttribute('stroke-width', '1');
                 g.appendChild(rect);
-
-                const income = document.createElementNS(svgNS, 'text');
-                income.setAttribute('x', x); income.setAttribute('y', y - 4);
-                income.setAttribute('class', 'pearl-income');
-                income.textContent = b.income;
-                g.appendChild(income);
-
-                const cost = document.createElementNS(svgNS, 'text');
-                cost.setAttribute('x', x); cost.setAttribute('y', y + 12);
-                cost.setAttribute('class', 'pearl-cost');
-                cost.textContent = 'вљ” ' + b.cost;
-                g.appendChild(cost);
-
-                const sp = spawns.get(b.id);
-                if (sp) {
-                    const ring = document.createElementNS(svgNS, 'rect');
-                    ring.setAttribute('x', pos.x + 2);
-                    ring.setAttribute('y', pos.y + 2);
-                    ring.setAttribute('width', Math.max(2, pos.w - 4));
-                    ring.setAttribute('height', Math.max(2, pos.h - 4));
-                    ring.setAttribute('rx', '2');
-                    ring.setAttribute('fill', 'none');
-                    ring.setAttribute('stroke', '#fff0a8');
-                    ring.setAttribute('stroke-width', '2.5');
-                    ring.setAttribute('stroke-dasharray', '6 4');
-                    g.appendChild(ring);
-                    const label = document.createElementNS(svgNS, 'text');
-                    label.setAttribute('x', x); label.setAttribute('y', pos.y - 8);
-                    label.setAttribute('class', 'pearl-spawn-label');
-                    label.textContent = sp.id;
-                    g.appendChild(label);
+                if (PAINT.labels[b.id]) {
+                    const {x, y} = center(b);
+                    const text = document.createElementNS(SVGNS, 'text');
+                    text.setAttribute('x', x);
+                    text.setAttribute('y', y + 3);
+                    text.setAttribute('class', 'pearl-label');
+                    text.textContent = PAINT.labels[b.id];
+                    g.appendChild(text);
                 }
-                g.addEventListener('click', () => selectBlock(b.id));
+                g.addEventListener('click', () => onBlockClick(b));
                 svg.appendChild(g);
-                cellNodes.set(b.id, g);
-            });
-            updateRouteVisual();
-            updateSummary();
-            updateLegend();
-        }
-
-        function updateSummary() {
-            const totalIncome = DATA.blocks.reduce((sum, b) => sum + Number(b.income || 0), 0);
-            const totalCost = DATA.blocks.reduce((sum, b) => sum + Number(b.cost || 0), 0);
-            const el = document.getElementById('pearlSummary');
-            if (el) el.innerHTML = 'Р‘Р»РѕРєРѕРІ: <b>' + DATA.blocks.length + '</b> В· РћР±С‰РёР№ РїСЂРёС‚РѕРє: <b>' + totalIncome + ' Р¶РµРјС‡СѓРіР°/С‡Р°СЃ</b> В· РЎСѓРјРјР° Р°С‚Р°Рє РЅР° РІСЃСЋ РєР°СЂС‚Сѓ: <b>' + totalCost + '</b>';
-        }
-
-        function updateLegend() {
-            const el = document.getElementById('pearlLegend');
-            if (!el) return;
-            el.innerHTML = Object.entries(TYPES).map(([id, t]) =>
-                '<span><i style="background:' + t.color + '"></i>' + t.name + ' В· ' + t.income + '/С‡ В· ' + t.cost + ' Р°С‚Р°Рє</span>'
-            ).join('');
-        }
-
-        function selectBlock(id) {
-            const b = byId.get(id);
-            if (!b) return;
-            selectedId = id;
-            cellNodes.forEach((node, nid) => node.classList.toggle('selected', nid === id));
-            renderDetail(b);
-        }
-
-        function renderDetail(b) {
-            const kind = TYPES[b.type] || TYPES.coral;
-            const el = document.getElementById('pearlDetail');
-            if (!el) return;
-            if (!IS_ADMIN) {
-                el.innerHTML =
-                    '<div class="pearl-detail-top"><span class="pearl-swatch" style="background:' + (b.color || kind.color) + '"></span>' +
-                    '<span class="pearl-detail-name">' + kind.name + '</span></div>' +
-                    '<div class="pearl-facts"><div class="pearl-fact"><span>Р–РµРјС‡СѓРі РІ С‡Р°СЃ</span><b>' + b.income + '</b></div>' +
-                    '<div class="pearl-fact"><span>РќСѓР¶РЅРѕ Р°С‚Р°Рє</span><b>' + b.cost + '</b></div></div>' +
-                    '<p>Р—Р°С…РІР°С‚С‹РІР°С‚СЊ РјРѕР¶РЅРѕ С‚РѕР»СЊРєРѕ Р±Р»РѕРєРё, РїСЂРёР»РµРіР°СЋС‰РёРµ Рє СѓР¶Рµ Р·Р°РЅСЏС‚РѕР№ С‚РµСЂСЂРёС‚РѕСЂРёРё.</p>';
-                return;
-            }
-            el.innerHTML =
-                '<div class="pearl-detail-top"><span class="pearl-swatch" style="background:' + (b.color || kind.color) + '"></span>' +
-                '<span class="pearl-detail-name">' + kind.name + '</span></div>' +
-                '<div class="pearl-facts"><div class="pearl-fact"><span>Р–РµРјС‡СѓРі РІ С‡Р°СЃ</span><b>' + b.income + '</b></div>' +
-                '<div class="pearl-fact"><span>РќСѓР¶РЅРѕ Р°С‚Р°Рє</span><b>' + b.cost + '</b></div></div>' +
-                '<div class="pearl-field"><label>РўРёРї Р±Р»РѕРєР°</label><select id="pearlType">' +
-                Object.entries(TYPES).map(([id, t]) => '<option value="' + id + '" ' + (id === b.type ? 'selected' : '') + '>' + t.name + '</option>').join('') +
-                '</select></div>' +
-                '<div class="pearl-field"><label>Р–РµРјС‡СѓРі РІ С‡Р°СЃ</label><input type="number" id="pearlIncome" min="0" max="100000" value="' + b.income + '"></div>' +
-                '<div class="pearl-field"><label>РЎС‚РѕРёРјРѕСЃС‚СЊ, Р°С‚Р°Рє</label><input type="number" id="pearlCost" min="0" max="100" value="' + b.cost + '"></div>' +
-                '<div class="pearl-actions"><button type="button" class="btn btn-primary" id="pearlApplyBtn">РџСЂРёРјРµРЅРёС‚СЊ</button></div>';
-            document.getElementById('pearlType').addEventListener('change', (e) => {
-                const t = TYPES[e.target.value];
-                if (t) {
-                    document.getElementById('pearlIncome').value = t.income;
-                    document.getElementById('pearlCost').value = t.cost;
-                }
-            });
-            document.getElementById('pearlApplyBtn').addEventListener('click', () => {
-                b.type = document.getElementById('pearlType').value;
-                b.income = Math.max(0, Math.min(100000, Number(document.getElementById('pearlIncome').value) || 0));
-                b.cost = Math.max(0, Math.min(100, Number(document.getElementById('pearlCost').value) || 0));
-                drawMap();
-                selectBlock(b.id);
-                if (window.PEARL_IS_ADMIN) computeRoutes();
             });
         }
 
-        function updateRouteVisual() {
-            if (routeLine) { routeLine.remove(); routeLine = null; }
-            cellNodes.forEach(node => node.classList.remove('route'));
-            if (!activeRoute.length) return;
-            const pts = activeRoute.map(id => center(byId.get(id)));
-            routeLine = document.createElementNS(svgNS, 'polyline');
-            routeLine.setAttribute('class', 'pearl-route-line');
-            routeLine.setAttribute('points', pts.map(p => p.x + ',' + p.y).join(' '));
-            routeLayer.innerHTML = '';
-            routeLayer.appendChild(routeLine);
-            // Р›РёРЅРёСЏ РјР°СЂС€СЂСѓС‚Р° РґРѕР»Р¶РЅР° Р±С‹С‚СЊ РїРѕРІРµСЂС… РіРµРєСЃРѕРІ.
-            svg.appendChild(routeLayer);
-            activeRoute.forEach(id => cellNodes.get(id)?.classList.add('route'));
-        }
-
-        function routeFor(spawn) {
-            const start = byId.get(spawn.block);
-            if (!start) return null;
-            const budget = Number(document.getElementById('pearlBudget')?.value || DATA.budget || 120);
-            const BEAM = 90;
-            let beam = [{path: [start.id], visited: new Set([start.id]), cost: 0, income: start.income}];
-            let best = beam[0];
-            for (let step = 0; step < 80; step++) {
-                const next = [];
-                for (const state of beam) {
-                    const last = byId.get(state.path[state.path.length - 1]);
-                    for (const nb of (neighborsById.get(last.id) || [])) {
-                        if (state.visited.has(nb.id)) continue;
-                        const cost = state.cost + Number(nb.cost || 0);
-                        if (cost > budget) continue;
-                        const visited = new Set(state.visited);
-                        visited.add(nb.id);
-                        const candidate = {path: state.path.concat(nb.id), visited, cost, income: state.income + Number(nb.income || 0)};
-                        next.push(candidate);
-                        if (candidate.income > best.income || (candidate.income === best.income && candidate.cost < best.cost)) best = candidate;
-                    }
-                }
-                if (!next.length) break;
-                next.sort((a, b) => (b.income - a.income) || (a.cost - b.cost));
-                beam = next.slice(0, BEAM);
-            }
-            return best;
-        }
-
-        function computeRoutes() {
-            if (!IS_ADMIN) return;
-            const wrap = document.getElementById('pearlRoutes');
-            if (!wrap) return;
-            const budget = Number(document.getElementById('pearlBudget')?.value || DATA.budget || 120);
-            DATA.budget = budget;
-            document.getElementById('routeBudgetLabel').textContent = budget;
-            routeStatus('', false);
-            const results = (DATA.spawns || []).map(spawn => ({spawn, route: routeFor(spawn)}));
-            wrap.innerHTML = '';
-            results.forEach(({spawn, route}, idx) => {
-                const card = document.createElement('button');
-                card.type = 'button';
-                card.className = 'pearl-route-card' + (idx === 0 ? ' active' : '');
-                card.innerHTML = '<b>РўРѕС‡РєР° ' + spawn.id + '</b>' +
-                    '<span class="route-income">+' + (route ? route.income : 0) + ' Р¶РµРјС‡СѓРіР°/С‡Р°СЃ</span>' +
-                    '<small>' + (route ? route.path.length + ' Р±Р»РѕРєРѕРІ В· ' + route.cost + ' Р°С‚Р°Рє' : 'РќРµС‚ РјР°СЂС€СЂСѓС‚Р°') + '</small>';
-                card.addEventListener('click', () => {
-                    wrap.querySelectorAll('.pearl-route-card').forEach(c => c.classList.remove('active'));
-                    card.classList.add('active');
-                    activeRoute = route ? route.path.slice() : [];
-                    updateRouteVisual();
-                });
-                wrap.appendChild(card);
-            });
-            if (results[0]?.route) {
-                activeRoute = results[0].route.path.slice();
-                updateRouteVisual();
-            }
-        }
-
-        function routeStatus(text, error) {
-            const el = document.getElementById('routeStatus');
-            if (!el) return;
+        function setStatus(text, error) {
+            const el = document.getElementById('pearlStatus');
             el.textContent = text || '';
             el.classList.toggle('error', !!error);
         }
 
+        function onBlockClick(b) {
+            if (tool === 'erase') {
+                delete PAINT.colors[b.id];
+                render();
+                return;
+            }
+            if (tool === 'label') {
+                labelTarget = b.id;
+                document.getElementById('labelInput').value = PAINT.labels[b.id] || '';
+                document.getElementById('labelModal').classList.add('show');
+                document.getElementById('labelInput').focus();
+                return;
+            }
+            PAINT.colors[b.id] = selectedColor;
+            render();
+        }
+
+        function makePalette() {
+            const wrap = document.getElementById('pearlPalette');
+            COLORS.forEach(color => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'pearl-color' + (color === selectedColor ? ' active' : '');
+                btn.style.background = color;
+                btn.title = color;
+                btn.addEventListener('click', () => {
+                    selectedColor = color;
+                    tool = 'paint';
+                    syncTools();
+                    wrap.querySelectorAll('.pearl-color').forEach(x => x.classList.toggle('active', x === btn));
+                });
+                wrap.appendChild(btn);
+            });
+        }
+
+        function syncTools() {
+            document.querySelectorAll('[data-tool]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tool === tool);
+            });
+        }
+
         async function saveMap() {
-            const status = document.getElementById('pearlStatus');
-            const budget = Number(document.getElementById('pearlBudget').value);
+            if (!window.PEARL_LOGGED) {
+                window.location.href = '/login?next=/state/pearl';
+                return;
+            }
+            setStatus('Сохраняем…');
             try {
-                DATA.budget = budget;
-                const res = await fetch('/state/pearl/save', {
+                const res = await fetch('/state/pearl/paint', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify(DATA)
+                    body: JSON.stringify(PAINT)
                 });
                 const json = await res.json();
-                if (!res.ok || !json.success) throw new Error(json.error || 'РћС€РёР±РєР° СЃРѕС…СЂР°РЅРµРЅРёСЏ');
-                status.textContent = 'РљР°СЂС‚Р° СЃРѕС…СЂР°РЅРµРЅР°.';
-                status.classList.remove('error');
-                computeRoutes();
+                if (!res.ok || !json.success) throw new Error(json.error || 'Ошибка сохранения');
+                setStatus('Сохранено');
             } catch (e) {
-                status.textContent = e.message || 'РќРµ СѓРґР°Р»РѕСЃСЊ СЃРѕС…СЂР°РЅРёС‚СЊ РєР°СЂС‚Сѓ.';
-                status.classList.add('error');
+                setStatus(e.message || 'Не удалось сохранить', true);
             }
         }
 
-        drawMap();
-        if (IS_ADMIN) {
-            document.getElementById('pearlSaveBtn')?.addEventListener('click', saveMap);
-            document.getElementById('pearlBudget')?.addEventListener('change', computeRoutes);
-            computeRoutes();
+        function downloadPng() {
+            const clone = svg.cloneNode(true);
+            clone.setAttribute('xmlns', SVGNS);
+            const style = document.createElementNS(SVGNS, 'style');
+            style.textContent = '.pearl-label{font-family:Inter,Arial,sans-serif;font-size:8px;font-weight:700;fill:#24160a;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:2px;stroke-linejoin:round;}';
+            clone.insertBefore(style, clone.firstChild);
+            const data = new XMLSerializer().serializeToString(clone);
+            const blob = new Blob([data], {type: 'image/svg+xml;charset=utf-8'});
+            const url = URL.createObjectURL(blob);
+            const img = new Image();
+            img.onload = () => {
+                const scale = 2;
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.ceil(mapW * scale);
+                canvas.height = Math.ceil(mapH * scale);
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                URL.revokeObjectURL(url);
+                const a = document.createElement('a');
+                a.download = 'pearl-map.png';
+                a.href = canvas.toDataURL('image/png');
+                a.click();
+            };
+            img.src = url;
         }
+
+        document.querySelectorAll('[data-tool]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                tool = btn.dataset.tool;
+                syncTools();
+            });
+        });
+        document.getElementById('pearlSave').addEventListener('click', saveMap);
+        document.getElementById('pearlPrint').addEventListener('click', downloadPng);
+        document.getElementById('pearlClear').addEventListener('click', () => {
+            if (!confirm('Очистить все цвета и подписи на карте?')) return;
+            PAINT.colors = {};
+            PAINT.labels = {};
+            render();
+            setStatus('Карта очищена. Не забудьте сохранить.');
+        });
+        document.getElementById('labelCancel').addEventListener('click', () => {
+            document.getElementById('labelModal').classList.remove('show');
+        });
+        document.getElementById('labelSave').addEventListener('click', () => {
+            if (!labelTarget) return;
+            const value = document.getElementById('labelInput').value.trim();
+            if (value) PAINT.labels[labelTarget] = value;
+            else delete PAINT.labels[labelTarget];
+            document.getElementById('labelModal').classList.remove('show');
+            labelTarget = null;
+            render();
+        });
+        document.getElementById('labelInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') document.getElementById('labelSave').click();
+        });
+
+        makePalette();
+        render();
     })();
 </script>
 </body>
 </html>
-
