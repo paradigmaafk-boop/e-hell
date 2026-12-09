@@ -804,13 +804,13 @@ def rating_view(rating_type):
 
     if rating_type == 'total':
         apples_map = get_apples_received_map()
-        squads_map = get_squads_by_nickname_map()
 
         if session.get('user_id'):
             user = get_user_by_id(session['user_id'])
             if user and user[3]:
                 is_logged_player = True
                 my_linked_nickname = user[3]
+                squads_map = get_squads_by_nickname_map()
                 given = get_apples_given_this_week(session['user_id'])
                 my_apples_left = max(0, APPLES_PER_WEEK - given)
 

@@ -973,11 +973,13 @@
                                 <span class="stat-label">Аркадия</span>
                                 <span class="stat-value">{{ row[2] }}</span>
                             </span>
+                            {% if is_logged_player and rating_type == 'total' %}
                             <span class="stat-sep">;</span>
                             <span class="stat-item stat-bm">
                                 <span class="stat-label">БМ</span>
                                 <span class="stat-value">{% if squad1 %}{{ squad1 }}{% else %}—{% endif %}</span>
                             </span>
+                            {% endif %}
                         </div>
                     </div>
 
