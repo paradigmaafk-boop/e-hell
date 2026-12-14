@@ -85,6 +85,29 @@
         .map-wrap svg { display: block; width: 100%; height: auto; max-height: 72vh; margin: auto; }
         .cell { stroke: #333; stroke-width: 1; cursor: pointer; }
         .cell:hover { stroke: #ff4500; stroke-width: 2.5; }
+        .s5-guides { pointer-events: none; }
+        .s5-sector-under {
+            stroke: rgba(35, 18, 5, 0.9);
+            stroke-width: 36;
+            stroke-linecap: round;
+        }
+        .s5-sector-line {
+            stroke: #ffb300;
+            stroke-width: 16;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 5px rgba(255, 140, 0, 0.75));
+        }
+        .s5-center-under {
+            fill: none;
+            stroke: rgba(35, 18, 5, 0.9);
+            stroke-width: 26;
+        }
+        .s5-center-line {
+            fill: none;
+            stroke: #ff4500;
+            stroke-width: 14;
+            filter: drop-shadow(0 0 6px rgba(255, 69, 0, 0.8));
+        }
         .cell-label {
             fill: #231205; font-family: 'Inter', sans-serif; font-weight: 700;
             text-anchor: middle; dominant-baseline: middle; pointer-events: none;
@@ -238,9 +261,9 @@
             <div class="map-toolbar-note" id="mapStatus">Сезон s3 · новая пустая карта</div>
         </div>
         <div class="season-switch" id="seasonSwitch">
-            <button type="button" class="season-btn" data-season="s1">s1</button>
+            <button type="button" class="season-btn active" data-season="s1">s1</button>
             <button type="button" class="season-btn" data-season="s2">s2</button>
-            <button type="button" class="season-btn active" data-season="s3">s3</button>
+            <button type="button" class="season-btn" data-season="s3">s3</button>
             <button type="button" class="season-btn" data-season="s4">s4</button>
             <button type="button" class="season-btn" data-season="s5" title="S5 Море (межштатный)">S5 Море</button>
             <button type="button" class="season-btn" data-season="pearl">Жемчуг</button>
@@ -279,7 +302,7 @@
     </div>
 
     <div class="map-wrap">
-        <svg viewBox="50 40 950 950" id="map-svg" preserveAspectRatio="xMidYMid meet"></svg>
+        <svg viewBox="0 0 2528 1692" id="map-svg" preserveAspectRatio="xMidYMid meet"></svg>
     </div>
 
     <div class="state-bottom">
@@ -2798,11 +2821,11 @@
         s5: '0 0 3202 3202', pearl: '0 0 732 788'
     };
     const MAP_COORDS = {s1: COORDS_S1, s2: COORDS_S2, s3: COORDS_S3, s4: COORDS_S4, s5: COORDS_S5, pearl: COORDS_PEARL};
-    let RAW_COORDS = COORDS_S3;
+    let RAW_COORDS = COORDS_S1;
     const svg = document.getElementById('map-svg');
     let cells = [];
     let legend = DEFAULT_COLORS.map(color => ({color, label: ''}));
-    let season = 's3';
+    let season = 's1';
     const SEASON_LABELS = {s1: 'S1', s2: 'S2', s3: 'S3', s4: 'S4', s5: 'S5 Море', pearl: 'Жемчуг'};
     let currentMapId = null;
     let canEdit = IS_LOGGED_IN;
@@ -2864,6 +2887,59 @@
             svg.appendChild(polygon); svg.appendChild(label);
             return {index, color: null, label: '', el: polygon, labelEl: label};
         });
+        renderS5Guides();
+    }
+
+    function renderS5Guides() {
+        if (season !== 's5') return;
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 's5-guides');
+        g.setAttribute('pointer-events', 'none');
+        const addLine = (x1, y1, x2, y2) => {
+            const under = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            under.setAttribute('x1', x1); under.setAttribute('y1', y1);
+            under.setAttribute('x2', x2); under.setAttribute('y2', y2);
+            under.setAttribute('class', 's5-sector-under');
+            under.setAttribute('stroke', '#231205');
+            under.setAttribute('stroke-opacity', '0.9');
+            under.setAttribute('stroke-width', '36');
+            under.setAttribute('stroke-linecap', 'round');
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+            line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+            line.setAttribute('class', 's5-sector-line');
+            line.setAttribute('stroke', '#ffb300');
+            line.setAttribute('stroke-width', '16');
+            line.setAttribute('stroke-linecap', 'round');
+            g.append(under, line);
+        };
+        const start = 20, end = 3182;
+        [1073, 2129].forEach(x => addLine(x, start, x, end));
+        [1073, 2129].forEach(y => addLine(start, y, end, y));
+
+        for (let sr = 0; sr < 3; sr++) {
+            for (let sc = 0; sc < 3; sc++) {
+                const x = 20 + (sc * 11 + 5) * 96;
+                const y = 20 + (sr * 11 + 5) * 96;
+                const under = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                under.setAttribute('x', x); under.setAttribute('y', y);
+                under.setAttribute('width', 90); under.setAttribute('height', 90);
+                under.setAttribute('class', 's5-center-under');
+                under.setAttribute('fill', 'none');
+                under.setAttribute('stroke', '#231205');
+                under.setAttribute('stroke-opacity', '0.9');
+                under.setAttribute('stroke-width', '30');
+                const outline = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                outline.setAttribute('x', x); outline.setAttribute('y', y);
+                outline.setAttribute('width', 90); outline.setAttribute('height', 90);
+                outline.setAttribute('class', 's5-center-line');
+                outline.setAttribute('fill', 'none');
+                outline.setAttribute('stroke', '#ff4500');
+                outline.setAttribute('stroke-width', '16');
+                g.append(under, outline);
+            }
+        }
+        svg.appendChild(g);
     }
     function onCellClick(index) {
         if (!IS_LOGGED_IN) return requireLogin();
@@ -3175,6 +3251,7 @@
             document.querySelectorAll('.season-btn').forEach(b =>
                 b.classList.toggle('active', b.dataset.season === season));
         }
+        svg.setAttribute('viewBox', MAP_VIEWBOX[season]);
         const saved = localStorage.getItem(`state_legend_${season}`);
         if (saved) {
             try { legend = JSON.parse(saved); } catch (e) {}
