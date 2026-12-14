@@ -1972,7 +1972,7 @@ def state_map_save():
     union_name = (data.get('union_name') or '').strip()
     legend = data.get('legend') or []
     cells = data.get('cells') or []
-    if season not in ('s1', 's2', 's3', 's4', 'pearl'):
+    if season not in ('s1', 's2', 's3', 's4', 's5', 'pearl'):
         return jsonify({'success': False, 'error': 'Неверный сезон.'}), 400
     if not version_name or not state_name or not union_name:
         return jsonify({'success': False, 'error': 'Заполните название версии, штат и союз.'}), 400
