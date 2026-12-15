@@ -112,6 +112,7 @@ def inject_language_switcher(response):
     script = (
         f'<script>window.__I18N__ = {payload};</script>'
         '<script src="/static/i18n.js?v=3" defer></script>'
+        '<script src="/static/holiday.js?v=1" defer></script>'
     )
     if '</head>' in html:
         html = html.replace('</head>', '<script>try{localStorage.removeItem("theme");}catch(e){}</script></head>', 1)
