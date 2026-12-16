@@ -55,6 +55,8 @@ from database import (
     create_state_map, update_state_map, update_state_map_legend, get_state_map,
     get_state_maps_for_user, get_all_state_maps, get_state_map_access,
     get_state_access_users, set_state_map_access, can_edit_state_map,
+    can_view_state_map, get_state_access_lists, create_state_access_list,
+    delete_state_access_list, get_linked_players,
     delete_state_map, delete_all_state_maps,
 )
 from werkzeug.utils import secure_filename
@@ -1950,8 +1952,13 @@ def state_map_get(map_id):
     item = get_state_map(map_id)
     if not item:
         return jsonify({'success': False, 'error': 'Карта не найдена.'}), 404
+    if not session.get('user_id') or not can_view_state_map(
+            map_id, session['user_id'], session.get('role', '')):
+        return jsonify({'success': False, 'error': 'Нет доступа к этой карте.'}), 403
     item['can_edit'] = bool(session.get('user_id')) and can_edit_state_map(
         map_id, session['user_id'], session.get('role', ''))
+    item['is_owner'] = item.get('owner_user_id') == session.get('user_id')
+    item['can_manage_access'] = bool(item['is_owner'] or is_admin())
     return jsonify({'success': True, 'map': item})
 
 
@@ -2017,6 +2024,20 @@ def state_map_legend_save(map_id):
     return jsonify({'success': True})
 
 
+def _access_lists_payload():
+    lists = get_state_access_lists(session['user_id'])
+    if is_admin():
+        members = get_linked_players()
+        lists.insert(0, {
+            'id': 'system-linked',
+            'name': 'Все игроки с никнеймом',
+            'system': True,
+            'members': members,
+            'updated_at': '',
+        })
+    return lists
+
+
 @app.route('/state/maps/<int:map_id>/access', methods=['GET', 'POST'])
 def state_map_access_route(map_id):
     if not session.get('user_id'):
@@ -2028,18 +2049,53 @@ def state_map_access_route(map_id):
     if not (is_owner or is_admin()):
         return jsonify({'success': False, 'error': 'Нет доступа.'}), 403
     if request.method == 'GET':
-        return jsonify({'success': True,
-                        'users': [{'id': u[0], 'username': u[1], 'selected': u[2]}
-                                  for u in get_state_access_users(map_id)]})
+        return jsonify({
+            'success': True,
+            'users': [{'id': u[0], 'username': u[1], 'selected': u[2], 'can_edit': u[3]}
+                      for u in get_state_access_users(map_id)],
+            'lists': _access_lists_payload(),
+        })
     data = request.get_json() or {}
-    user_ids = data.get('user_ids') or []
-    try:
-        user_ids = [int(uid) for uid in user_ids]
-    except (TypeError, ValueError):
-        return jsonify({'success': False, 'error': 'Неверный список пользователей.'}), 400
-    if not set_state_map_access(map_id, user_ids):
+    access = data.get('access')
+    if not isinstance(access, list):
+        access = [{'user_id': uid, 'can_edit': False}
+                  for uid in (data.get('user_ids') or [])]
+    if not set_state_map_access(map_id, access):
         return jsonify({'success': False, 'error': 'Не удалось сохранить доступ.'}), 500
     return jsonify({'success': True})
+
+
+@app.route('/state/access-lists', methods=['GET'])
+def state_access_lists_route():
+    if not session.get('user_id'):
+        return jsonify({'success': False, 'error': 'Войдите в аккаунт.'}), 401
+    return jsonify({'success': True, 'lists': _access_lists_payload()})
+
+
+@app.route('/state/access-lists', methods=['POST'])
+def state_access_list_create():
+    if not session.get('user_id'):
+        return jsonify({'success': False, 'error': 'Войдите в аккаунт.'}), 401
+    data = request.get_json() or {}
+    name = (data.get('name') or '').strip()
+    if not name or len(name) > 60:
+        return jsonify({'success': False, 'error': 'Укажите название списка (до 60 символов).'}), 400
+    access = data.get('access')
+    if not isinstance(access, list) or not access:
+        return jsonify({'success': False, 'error': 'В списке нет отмеченных пользователей.'}), 400
+    list_id = create_state_access_list(session['user_id'], name, access)
+    if not list_id:
+        return jsonify({'success': False, 'error': 'Не удалось сохранить список.'}), 500
+    return jsonify({'success': True, 'list_id': list_id, 'lists': _access_lists_payload()})
+
+
+@app.route('/state/access-lists/<int:list_id>', methods=['DELETE'])
+def state_access_list_delete(list_id):
+    if not session.get('user_id'):
+        return jsonify({'success': False, 'error': 'Войдите в аккаунт.'}), 401
+    if not delete_state_access_list(session['user_id'], list_id):
+        return jsonify({'success': False, 'error': 'Список не найден.'}), 404
+    return jsonify({'success': True, 'lists': _access_lists_payload()})
 
 
 @app.route('/state/maps/<int:map_id>/delete', methods=['POST'])

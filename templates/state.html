@@ -85,6 +85,8 @@
         .map-wrap svg { display: block; width: 100%; height: auto; max-height: 72vh; margin: auto; }
         .cell { stroke: #333; stroke-width: 1; cursor: pointer; }
         .cell:hover { stroke: #ff4500; stroke-width: 2.5; }
+        .cell.read-only { cursor: default; }
+        .tool-btn:disabled { opacity: 0.38; cursor: not-allowed; }
         .s5-guides { pointer-events: none; }
         .s5-sector-under {
             stroke: rgba(35, 18, 5, 0.9);
@@ -146,6 +148,33 @@
         .access-list { display: flex; flex-direction: column; gap: 0.35rem; max-height: 45vh; overflow-y: auto; }
         .access-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.5rem; border: 1px solid var(--line-soft); border-radius: 7px; }
         .access-row input { accent-color: var(--accent); }
+        .access-row .access-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .access-row select {
+            padding: 0.28rem 0.4rem; border: 1px solid var(--line); border-radius: 6px;
+            background: rgba(10,5,3,0.8); color: var(--text); font: inherit; font-size: 0.76rem;
+        }
+        .access-tabs { display: flex; gap: 0.35rem; margin-bottom: 0.75rem; }
+        .access-tab {
+            flex: 1; padding: 0.5rem 0.6rem; border: 1px solid var(--line); border-radius: 8px;
+            background: rgba(10,5,3,0.5); color: var(--muted); font: inherit; font-size: 0.78rem;
+            font-weight: 700; cursor: pointer;
+        }
+        .access-tab.active { border-color: var(--accent); color: var(--accent-warm); background: rgba(255,69,0,0.12); }
+        .access-toolbar { display: flex; gap: 0.5rem; margin-bottom: 0.6rem; flex-wrap: wrap; }
+        .access-toolbar input {
+            flex: 1; min-width: 180px; padding: 0.45rem 0.55rem; border: 1px solid var(--line);
+            border-radius: 7px; background: rgba(10,5,3,0.8); color: var(--text); font: inherit; font-size: 0.82rem;
+        }
+        .saved-list {
+            padding: 0.65rem 0.7rem; border: 1px solid var(--line-soft); border-radius: 9px;
+            margin-bottom: 0.45rem; background: rgba(10,5,3,0.35);
+        }
+        .saved-list-head { display: flex; align-items: center; gap: 0.5rem; }
+        .saved-list-name { flex: 1; color: var(--text); font-weight: 700; font-size: 0.88rem; }
+        .saved-list-meta { color: var(--dim); font-size: 0.72rem; margin-top: 0.25rem; }
+        .saved-list-actions { display: flex; gap: 0.35rem; }
+        .saved-list-actions .btn { min-width: 0; padding: 0.35rem 0.6rem; font-size: 0.74rem; }
+        .access-empty { padding: 1.2rem 0.5rem; text-align: center; color: var(--muted); font-size: 0.82rem; }
         .state-toast {
             position: fixed; left: 50%; bottom: 1.4rem; transform: translateX(-50%);
             z-index: 7000; padding: 0.75rem 1.1rem; border-radius: 9px; background: rgba(25,14,5,0.97);
@@ -375,13 +404,32 @@
 
 <!-- Доступ -->
 <div class="state-modal" id="accessModal">
-    <div class="state-modal-box">
+    <div class="state-modal-box" style="width:min(720px,100%);">
         <h3>Доступ к карте</h3>
-        <p>Отметьте пользователей, которым разрешено смотреть и редактировать эту версию.</p>
-        <div class="access-list" id="accessList"></div>
-        <div class="modal-actions">
-            <button type="button" class="btn" data-close="accessModal">Отмена</button>
-            <button type="button" class="btn btn-primary" id="accessSaveBtn">Сохранить</button>
+        <div class="access-tabs">
+            <button type="button" class="access-tab active" data-access-tab="users">Пользователи</button>
+            <button type="button" class="access-tab" data-access-tab="lists">Сохранённые списки</button>
+        </div>
+
+        <div class="access-pane" id="accessUsersPane">
+            <p>Отметьте пользователей и выберите, что им разрешено: смотреть или ещё и редактировать.</p>
+            <div class="access-toolbar">
+                <input type="text" id="accessListName" maxlength="60" placeholder="Название списка для быстрого доступа">
+                <button type="button" class="btn" id="accessSaveListBtn">Сохранить отмеченных в список</button>
+            </div>
+            <div class="access-list" id="accessList"></div>
+            <div class="modal-actions">
+                <button type="button" class="btn" data-close="accessModal">Отмена</button>
+                <button type="button" class="btn btn-primary" id="accessSaveBtn">Сохранить доступ</button>
+            </div>
+        </div>
+
+        <div class="access-pane" id="accessListsPane" hidden>
+            <p>Выберите сохранённый список — отмеченные пользователи и их права подставятся автоматически.</p>
+            <div id="accessLists"></div>
+            <div class="modal-actions">
+                <button type="button" class="btn" data-close="accessModal">Закрыть</button>
+            </div>
         </div>
     </div>
 </div>
@@ -2819,6 +2867,7 @@
     }
     function onCellClick(index) {
         if (!IS_LOGGED_IN) return requireLogin();
+        if (currentMapId && !canEdit) return toast('Эта карта доступна только для просмотра.');
         const cell = cells[index];
         if (mode === 'label') {
             labelTarget = cell;
@@ -2913,6 +2962,7 @@
     function renderPaintLegend() { paintLegend(); }
     document.getElementById('saveLegendBtn')?.addEventListener('click', async () => {
         if (!IS_LOGGED_IN) return requireLogin();
+        if (currentMapId && !canEdit) return toast('Эта карта доступна только для просмотра.');
         if (currentMapId) {
             const res = await fetch(`/state/maps/${currentMapId}/legend`, {
                 method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -2934,7 +2984,9 @@
             RAW_COORDS = MAP_COORDS[season];
             svg.setAttribute('viewBox', MAP_VIEWBOX[season]);
             legend = DEFAULT_COLORS.map(color => ({color, label: ''}));
-            renderLegend(); renderMap(); updateStatus();
+            renderLegend(); renderMap(); applyEditPermissions(); updateStatus();
+            const accessBtn = document.getElementById('accessBtn');
+            if (accessBtn) accessBtn.style.display = '';
             toast(`Открыта пустая карта сезона ${SEASON_LABELS[season] || season}.`);
         });
     });
@@ -2942,6 +2994,9 @@
         btn.addEventListener('click', () => {
             const tool = btn.dataset.tool;
             if (!IS_LOGGED_IN) return requireLogin();
+            if (currentMapId && !canEdit && tool !== 'print') {
+                return toast('Эта карта доступна только для просмотра.');
+            }
             if (tool === 'label') { mode = 'label'; setActive(btn); }
             else if (tool === 'erase') { mode = 'erase'; setActive(btn); }
             else if (tool === 'paint') { paintLegend(); showModal('paintModal'); }
@@ -2954,19 +3009,31 @@
         document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
     }
+    function applyEditPermissions() {
+        const readOnly = !!currentMapId && !canEdit;
+        document.querySelectorAll('.tool-btn').forEach(btn => {
+            if (btn.dataset.tool !== 'print') btn.disabled = readOnly;
+        });
+        document.querySelectorAll('.cell').forEach(cell => cell.classList.toggle('read-only', readOnly));
+    }
     document.getElementById('paintStartBtn')?.addEventListener('click', () => {
         mode = 'paint'; closeModal('paintModal');
         document.querySelector('.tool-btn[data-tool="paint"]')?.classList.add('active');
         toast('Режим рисования включён.');
     });
     document.getElementById('clearConfirmBtn')?.addEventListener('click', () => {
+        if (currentMapId && !canEdit) return toast('Эта карта доступна только для просмотра.');
         currentMapId = null;
+        canEdit = IS_LOGGED_IN;
         legend = DEFAULT_COLORS.map(color => ({color, label: ''}));
-        renderLegend(); renderMap(); closeModal('clearModal'); updateStatus();
+        renderLegend(); renderMap(); applyEditPermissions(); closeModal('clearModal'); updateStatus();
+        const accessBtn = document.getElementById('accessBtn');
+        if (accessBtn) accessBtn.style.display = '';
         toast('Карта и легенда очищены.');
     });
 
     function openSaveModal() {
+        if (currentMapId && !canEdit) return toast('Эта карта доступна только для просмотра.');
         document.getElementById('stateNameInput').value = '';
         document.getElementById('unionNameInput').value = '';
         document.getElementById('versionNameInput').value = '';
@@ -3054,7 +3121,9 @@
     function updateStatus() {
         const el = document.getElementById('mapStatus');
         if (!el) return;
-        el.textContent = `Сезон ${SEASON_LABELS[season] || season} · ${currentMapId ? 'сохранённая карта #' + currentMapId : 'новая пустая карта'}`;
+        el.textContent = `Сезон ${SEASON_LABELS[season] || season} · ${currentMapId
+            ? (canEdit ? 'сохранённая карта #' + currentMapId : 'карта #' + currentMapId + ' · только просмотр')
+            : 'новая пустая карта'}`;
     }
 
     document.getElementById('myMapsBtn')?.addEventListener('click', async () => {
@@ -3088,8 +3157,125 @@
         currentVersionName = item.version_name || '';
         document.querySelectorAll('.season-btn').forEach(b => b.classList.toggle('active', b.dataset.season === season));
         legend = item.legend && item.legend.length ? item.legend : DEFAULT_COLORS.map(color => ({color, label: ''}));
-        renderMap(); renderLegend(); applyMapData(item); updateStatus();
+        const accessBtn = document.getElementById('accessBtn');
+        if (accessBtn) accessBtn.style.display = item.can_manage_access === false ? 'none' : '';
+        renderMap(); renderLegend(); applyMapData(item); applyEditPermissions(); updateStatus();
         toast(`Загружена карта «${item.version_name}».`);
+    }
+
+    let accessUsers = [];
+    let accessLists = [];
+    let accessSelection = new Map();
+
+    function setAccessTab(tab) {
+        document.querySelectorAll('.access-tab').forEach(btn =>
+            btn.classList.toggle('active', btn.dataset.accessTab === tab));
+        document.getElementById('accessUsersPane').hidden = tab !== 'users';
+        document.getElementById('accessListsPane').hidden = tab !== 'lists';
+    }
+
+    function renderAccessUsers() {
+        const box = document.getElementById('accessList');
+        box.innerHTML = '';
+        if (!accessUsers.length) {
+            const empty = document.createElement('div');
+            empty.className = 'access-empty';
+            empty.textContent = 'Пользователи не найдены.';
+            box.appendChild(empty);
+            return;
+        }
+        accessUsers.forEach(u => {
+            const row = document.createElement('label');
+            row.className = 'access-row';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox'; cb.value = u.id; cb.checked = accessSelection.has(u.id);
+            const name = document.createElement('span');
+            name.className = 'access-name';
+            name.textContent = u.username;
+            const select = document.createElement('select');
+            [['view', 'Только просмотр'], ['edit', 'Может рисовать']].forEach(([value, label]) => {
+                const opt = document.createElement('option');
+                opt.value = value; opt.textContent = label;
+                select.appendChild(opt);
+            });
+            const entry = accessSelection.get(u.id);
+            select.value = entry && entry.can_edit ? 'edit' : 'view';
+            select.disabled = !accessSelection.has(u.id);
+            cb.addEventListener('change', () => {
+                if (cb.checked) {
+                    accessSelection.set(u.id, {user_id: u.id, username: u.username, can_edit: false});
+                } else {
+                    accessSelection.delete(u.id);
+                }
+                renderAccessUsers();
+            });
+            select.addEventListener('change', () => {
+                const item = accessSelection.get(u.id);
+                if (item) item.can_edit = select.value === 'edit';
+            });
+            row.append(cb, name, select);
+            box.appendChild(row);
+        });
+    }
+
+    function renderAccessLists() {
+        const box = document.getElementById('accessLists');
+        box.innerHTML = '';
+        if (!accessLists.length) {
+            const empty = document.createElement('div');
+            empty.className = 'access-empty';
+            empty.textContent = 'Сохранённых списков пока нет.';
+            box.appendChild(empty);
+            return;
+        }
+        accessLists.forEach(list => {
+            const card = document.createElement('div');
+            card.className = 'saved-list';
+            const head = document.createElement('div');
+            head.className = 'saved-list-head';
+            const name = document.createElement('span');
+            name.className = 'saved-list-name';
+            name.textContent = list.name;
+            const actions = document.createElement('div');
+            actions.className = 'saved-list-actions';
+            const apply = document.createElement('button');
+            apply.type = 'button'; apply.className = 'btn'; apply.textContent = 'Применить';
+            apply.addEventListener('click', () => {
+                accessSelection = new Map();
+                (list.members || []).forEach(m => {
+                    accessSelection.set(m.user_id, {
+                        user_id: m.user_id,
+                        username: m.username || ('ID ' + m.user_id),
+                        can_edit: !!m.can_edit,
+                    });
+                });
+                renderAccessUsers();
+                setAccessTab('users');
+                toast(`Список «${list.name}» подставлен. Не забудьте сохранить доступ.`);
+            });
+            actions.appendChild(apply);
+            if (!list.system) {
+                const del = document.createElement('button');
+                del.type = 'button'; del.className = 'btn'; del.textContent = 'Удалить';
+                del.addEventListener('click', async () => {
+                    const res = await fetch(`/state/access-lists/${list.id}`, {method: 'DELETE'});
+                    const data = await res.json();
+                    if (!data.success) return toast(data.error || 'Ошибка.');
+                    accessLists = data.lists || [];
+                    renderAccessLists();
+                    toast('Список удалён.');
+                });
+                actions.appendChild(del);
+            }
+            head.append(name, actions);
+            const meta = document.createElement('div');
+            meta.className = 'saved-list-meta';
+            const members = list.members || [];
+            const editors = members.filter(m => m.can_edit).length;
+            meta.textContent = `${members.length} чел. · с правом рисовать: ${editors}` + (list.system ? ' · общий список' : '');
+            card.append(head, meta);
+            box.appendChild(card);
+        });
     }
 
     document.getElementById('accessBtn')?.addEventListener('click', async () => {
@@ -3098,20 +3284,43 @@
         const res = await fetch(`/state/maps/${currentMapId}/access`);
         const data = await res.json();
         if (!data.success) return toast(data.error || 'Нет доступа.');
-        const box = document.getElementById('accessList'); box.innerHTML = '';
-        data.users.forEach(u => {
-            const row = document.createElement('label'); row.className = 'access-row';
-            const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = u.id; cb.checked = u.selected;
-            const name = document.createElement('span'); name.textContent = u.username;
-            row.append(cb, name); box.appendChild(row);
+        accessUsers = data.users || [];
+        accessLists = data.lists || [];
+        accessSelection = new Map();
+        accessUsers.filter(u => u.selected).forEach(u => {
+            accessSelection.set(u.id, {user_id: u.id, username: u.username, can_edit: !!u.can_edit});
         });
+        document.getElementById('accessListName').value = '';
+        renderAccessUsers();
+        renderAccessLists();
+        setAccessTab('users');
         showModal('accessModal');
     });
+
+    document.querySelectorAll('.access-tab').forEach(btn => {
+        btn.addEventListener('click', () => setAccessTab(btn.dataset.accessTab));
+    });
+
+    document.getElementById('accessSaveListBtn')?.addEventListener('click', async () => {
+        const name = document.getElementById('accessListName').value.trim();
+        if (!name) return toast('Введите название списка.');
+        if (!accessSelection.size) return toast('Отметьте хотя бы одного пользователя.');
+        const res = await fetch('/state/access-lists', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({name, access: [...accessSelection.values()]})
+        });
+        const data = await res.json();
+        if (!data.success) return toast(data.error || 'Не удалось сохранить список.');
+        accessLists = data.lists || [];
+        document.getElementById('accessListName').value = '';
+        renderAccessLists();
+        toast(`Список «${name}» сохранён.`);
+    });
+
     document.getElementById('accessSaveBtn')?.addEventListener('click', async () => {
-        const ids = [...document.querySelectorAll('#accessList input:checked')].map(c => Number(c.value));
         const res = await fetch(`/state/maps/${currentMapId}/access`, {
             method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({user_ids: ids})
+            body: JSON.stringify({access: [...accessSelection.values()]})
         });
         const data = await res.json();
         if (!data.success) return toast(data.error || 'Ошибка.');
@@ -3132,7 +3341,7 @@
         if (saved) {
             try { legend = JSON.parse(saved); } catch (e) {}
         }
-        renderLegend(); renderMap(); updateStatus();
+        renderLegend(); renderMap(); applyEditPermissions(); updateStatus();
     }
 </script>
 

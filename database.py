@@ -291,6 +291,28 @@ def init_db():
             UNIQUE(map_id, user_id)
         )
     """)
+    cursor.execute("""
+        ALTER TABLE state_map_access
+        ADD COLUMN IF NOT EXISTS can_edit INTEGER NOT NULL DEFAULT 0
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS state_access_lists (
+            id SERIAL PRIMARY KEY,
+            owner_user_id INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS state_access_list_members (
+            id SERIAL PRIMARY KEY,
+            list_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            can_edit INTEGER NOT NULL DEFAULT 0,
+            UNIQUE(list_id, user_id)
+        )
+    """)
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS apples (
@@ -337,6 +359,15 @@ def init_db():
             updated_at TEXT NOT NULL
         )
     """)
+    cursor.execute("SELECT value FROM site_settings WHERE key = %s",
+                   ('state_access_can_edit_migrated',))
+    if cursor.fetchone() is None:
+        # До появления прав «просмотр/редактирование» любой доступ означал редактирование.
+        cursor.execute("UPDATE state_map_access SET can_edit = 1")
+        now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        cursor.execute("""INSERT INTO site_settings (key, value, updated_at)
+                          VALUES (%s, %s, %s) ON CONFLICT (key) DO NOTHING""",
+                       ('state_access_can_edit_migrated', '1', now))
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS reservoir_weeks (
@@ -2957,25 +2988,37 @@ def get_state_access_users(map_id):
     cursor = conn.cursor()
     cursor.execute("""
         SELECT u.id, u.username,
-               CASE WHEN a.id IS NULL THEN FALSE ELSE TRUE END AS has_access
+               CASE WHEN a.id IS NULL THEN FALSE ELSE TRUE END AS has_access,
+               COALESCE(a.can_edit, 0)
         FROM users u
         LEFT JOIN state_map_access a ON a.map_id = %s AND a.user_id = u.id
         ORDER BY u.username ASC
     """, (map_id,))
-    data = [(row[0], row[1], bool(row[2])) for row in cursor.fetchall()]
+    data = [(row[0], row[1], bool(row[2]), bool(row[3])) for row in cursor.fetchall()]
     conn.close()
     return data
 
 
-def set_state_map_access(map_id, user_ids):
+def set_state_map_access(map_id, access):
+    """access: список словарей {user_id, can_edit} либо список id (только просмотр)."""
     conn = get_connection()
     cursor = conn.cursor()
     try:
         cursor.execute("DELETE FROM state_map_access WHERE map_id = %s", (map_id,))
-        for user_id in user_ids or []:
-            cursor.execute("""INSERT INTO state_map_access (map_id, user_id)
-                              VALUES (%s, %s) ON CONFLICT DO NOTHING""",
-                           (map_id, int(user_id)))
+        for item in access or []:
+            if isinstance(item, dict):
+                user_id = item.get('user_id')
+                can_edit = bool(item.get('can_edit'))
+            else:
+                user_id = item
+                can_edit = False
+            try:
+                user_id = int(user_id)
+            except (TypeError, ValueError):
+                continue
+            cursor.execute("""INSERT INTO state_map_access (map_id, user_id, can_edit)
+                              VALUES (%s, %s, %s) ON CONFLICT DO NOTHING""",
+                           (map_id, user_id, 1 if can_edit else 0))
         conn.commit()
         return True
     except Exception as e:
@@ -2986,7 +3029,98 @@ def set_state_map_access(map_id, user_ids):
         conn.close()
 
 
-def can_edit_state_map(map_id, user_id, role):
+def get_state_access_lists(owner_user_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""SELECT id, name, created_at, updated_at
+                      FROM state_access_lists
+                      WHERE owner_user_id = %s
+                      ORDER BY updated_at DESC, id DESC""", (owner_user_id,))
+    lists = []
+    for row in cursor.fetchall():
+        list_id, name, created_at, updated_at = row
+        cursor.execute("""SELECT m.user_id, u.username, m.can_edit
+                          FROM state_access_list_members m
+                          LEFT JOIN users u ON u.id = m.user_id
+                          WHERE m.list_id = %s
+                          ORDER BY u.username ASC""", (list_id,))
+        members = [{'user_id': r[0], 'username': r[1] or '—', 'can_edit': bool(r[2])}
+                   for r in cursor.fetchall()]
+        lists.append({'id': list_id, 'name': name, 'system': False,
+                      'created_at': created_at, 'updated_at': updated_at,
+                      'members': members})
+    conn.close()
+    return lists
+
+
+def create_state_access_list(owner_user_id, name, access):
+    conn = get_connection()
+    cursor = conn.cursor()
+    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    try:
+        cursor.execute("""INSERT INTO state_access_lists
+                              (owner_user_id, name, created_at, updated_at)
+                          VALUES (%s, %s, %s, %s) RETURNING id""",
+                       (owner_user_id, name, now, now))
+        list_id = cursor.fetchone()[0]
+        for item in access or []:
+            if isinstance(item, dict):
+                user_id = item.get('user_id')
+                can_edit = bool(item.get('can_edit'))
+            else:
+                user_id = item
+                can_edit = False
+            try:
+                user_id = int(user_id)
+            except (TypeError, ValueError):
+                continue
+            cursor.execute("""INSERT INTO state_access_list_members (list_id, user_id, can_edit)
+                              VALUES (%s, %s, %s) ON CONFLICT DO NOTHING""",
+                           (list_id, user_id, 1 if can_edit else 0))
+        conn.commit()
+        return list_id
+    except Exception as e:
+        print(f"create_state_access_list error: {e}")
+        conn.rollback()
+        return None
+    finally:
+        conn.close()
+
+
+def delete_state_access_list(owner_user_id, list_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("SELECT id FROM state_access_lists WHERE id = %s AND owner_user_id = %s",
+                       (list_id, owner_user_id))
+        if not cursor.fetchone():
+            return False
+        cursor.execute("DELETE FROM state_access_list_members WHERE list_id = %s", (list_id,))
+        cursor.execute("DELETE FROM state_access_lists WHERE id = %s", (list_id,))
+        conn.commit()
+        return True
+    except Exception as e:
+        print(f"delete_state_access_list error: {e}")
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
+
+def get_linked_players():
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""SELECT id, username, linked_nickname
+                      FROM users
+                      WHERE linked_nickname IS NOT NULL AND linked_nickname <> ''
+                      ORDER BY linked_nickname ASC, username ASC""")
+    data = [{'user_id': row[0], 'username': row[1], 'nickname': row[2], 'can_edit': False}
+            for row in cursor.fetchall()]
+    conn.close()
+    return data
+
+
+def can_view_state_map(map_id, user_id, role):
     if role in ('admin', 'super_admin', 'state_admin'):
         return True
     conn = get_connection()
@@ -3002,6 +3136,27 @@ def can_edit_state_map(map_id, user_id, role):
     cursor.execute("SELECT 1 FROM state_map_access WHERE map_id = %s AND user_id = %s",
                    (map_id, user_id))
     allowed = cursor.fetchone() is not None
+    conn.close()
+    return allowed
+
+
+def can_edit_state_map(map_id, user_id, role):
+    if role in ('admin', 'super_admin', 'state_admin'):
+        return True
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT owner_user_id FROM state_maps WHERE id = %s", (map_id,))
+    row = cursor.fetchone()
+    if not row:
+        conn.close()
+        return False
+    if row[0] == user_id:
+        conn.close()
+        return True
+    cursor.execute("SELECT can_edit FROM state_map_access WHERE map_id = %s AND user_id = %s",
+                   (map_id, user_id))
+    row = cursor.fetchone()
+    allowed = bool(row and row[0])
     conn.close()
     return allowed
 
