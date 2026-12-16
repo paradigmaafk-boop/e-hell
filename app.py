@@ -1181,6 +1181,7 @@ def cabinet():
                            bolts_received=bolts_received,
                            bolts_bonus=bolts_bonus,
                            bolt_givers=bolt_givers,
+                           my_maps=get_state_maps_for_user(user_id),
                            memo_slides=MEMO_SLIDES)
 
 
@@ -1980,6 +1981,9 @@ def state_map_save():
     union_name = (data.get('union_name') or '').strip()
     legend = data.get('legend') or []
     cells = data.get('cells') or []
+    comment = (data.get('comment') or '').strip()
+    if len(comment) > 2000:
+        return jsonify({'success': False, 'error': 'Комментарий слишком длинный (до 2000 символов).'}), 400
     if season not in ('s1', 's2', 's3', 's4', 's5', 'pearl'):
         return jsonify({'success': False, 'error': 'Неверный сезон.'}), 400
     if not version_name or not state_name or not union_name:
@@ -1995,14 +1999,14 @@ def state_map_save():
             map_id = None
         if map_id and not can_edit_state_map(map_id, session['user_id'], session.get('role', '')):
             return jsonify({'success': False, 'error': 'Нет доступа к этой карте.'}), 403
-        ok = update_state_map(map_id, season, version_name, state_name, union_name, legend, cells)
+        ok = update_state_map(map_id, season, version_name, state_name, union_name, legend, cells, comment)
         if not ok:
             return jsonify({'success': False, 'error': 'Не удалось обновить карту.'}), 500
         increment_counter('admin_actions')
         return jsonify({'success': True, 'map_id': map_id})
 
     new_id = create_state_map(season, version_name, state_name, union_name,
-                              session['user_id'], legend, cells)
+                              session['user_id'], legend, cells, comment)
     if not new_id:
         return jsonify({'success': False, 'error': 'Не удалось сохранить карту.'}), 500
     increment_counter('admin_actions')

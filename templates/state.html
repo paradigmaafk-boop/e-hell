@@ -135,6 +135,11 @@
             padding: 0.5rem 0.6rem; border: 1px solid var(--line); border-radius: 7px;
             background: rgba(10,5,3,0.8); color: var(--text); font: inherit;
         }
+        .modal-field textarea {
+            padding: 0.55rem 0.6rem; border: 1px solid var(--line); border-radius: 7px;
+            background: rgba(10,5,3,0.8); color: var(--text); font: inherit;
+            resize: vertical; min-height: 130px; line-height: 1.5;
+        }
         .modal-actions { display: flex; gap: 0.55rem; justify-content: flex-end; flex-wrap: wrap; margin-top: 0.8rem; }
         .modal-actions .btn { min-width: 110px; }
         .map-list { display: flex; flex-direction: column; gap: 0.45rem; }
@@ -373,6 +378,10 @@
         <div class="modal-field"><label>Введите штат:</label><input type="text" id="stateNameInput" maxlength="80" placeholder="657"></div>
         <div class="modal-field"><label>Введите союз:</label><input type="text" id="unionNameInput" maxlength="80" placeholder="HEL"></div>
         <div class="modal-field"><label>Название версии карты:</label><input type="text" id="versionNameInput" maxlength="120" placeholder="657 HEL"></div>
+        <div class="modal-field">
+            <label>Комментарий к карте (виден тем, кому вы дали доступ):</label>
+            <textarea id="mapCommentInput" maxlength="2000" rows="7" placeholder="Например: здесь отмечены наши союзы, договорённости по ротации и важные точки на карте."></textarea>
+        </div>
         <p id="saveError" style="color:#ff9a87; display:none;"></p>
         <div class="modal-actions">
             <button type="button" class="btn" data-close="saveModal">Отмена</button>
@@ -2759,6 +2768,7 @@
     let currentStateName = '';
     let currentUnionName = '';
     let currentVersionName = '';
+    let currentMapComment = '';
 
     document.querySelectorAll('[data-close]').forEach(btn => {
         btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.remove('show'));
@@ -3025,6 +3035,7 @@
         if (currentMapId && !canEdit) return toast('Эта карта доступна только для просмотра.');
         currentMapId = null;
         canEdit = IS_LOGGED_IN;
+        currentMapComment = '';
         legend = DEFAULT_COLORS.map(color => ({color, label: ''}));
         renderLegend(); renderMap(); applyEditPermissions(); closeModal('clearModal'); updateStatus();
         const accessBtn = document.getElementById('accessBtn');
@@ -3034,9 +3045,10 @@
 
     function openSaveModal() {
         if (currentMapId && !canEdit) return toast('Эта карта доступна только для просмотра.');
-        document.getElementById('stateNameInput').value = '';
-        document.getElementById('unionNameInput').value = '';
-        document.getElementById('versionNameInput').value = '';
+        document.getElementById('stateNameInput').value = currentMapId ? currentStateName : '';
+        document.getElementById('unionNameInput').value = currentMapId ? currentUnionName : '';
+        document.getElementById('versionNameInput').value = currentMapId ? currentVersionName : '';
+        document.getElementById('mapCommentInput').value = currentMapId ? currentMapComment : '';
         document.getElementById('saveError').style.display = 'none';
         showModal('saveModal');
     }
@@ -3044,20 +3056,27 @@
         const stateName = document.getElementById('stateNameInput').value.trim();
         const unionName = document.getElementById('unionNameInput').value.trim();
         const versionName = document.getElementById('versionNameInput').value.trim();
+        const comment = document.getElementById('mapCommentInput').value.trim();
         const err = document.getElementById('saveError');
         if (!stateName || !unionName || !versionName) {
             err.textContent = 'Заполните штат, союз и название версии.';
             err.style.display = 'block'; return;
         }
+        if (comment.length > 2000) {
+            err.textContent = 'Комментарий слишком длинный (до 2000 символов).';
+            err.style.display = 'block'; return;
+        }
         const res = await fetch('/state/maps/save', {
             method: 'POST', headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({map_id: currentMapId, season, version_name: versionName,
-                state_name: stateName, union_name: unionName, legend, cells: collectCells()})
+                state_name: stateName, union_name: unionName, comment,
+                legend, cells: collectCells()})
         });
         const data = await res.json();
         if (!data.success) { err.textContent = data.error || 'Ошибка сохранения.'; err.style.display = 'block'; return; }
         currentMapId = data.map_id;
         currentStateName = stateName; currentUnionName = unionName; currentVersionName = versionName;
+        currentMapComment = comment;
         closeModal('saveModal'); updateStatus();
         toast('Карта сохранена в «Мои карты».');
     });
@@ -3155,6 +3174,7 @@
         currentStateName = item.state_name || '';
         currentUnionName = item.union_name || '';
         currentVersionName = item.version_name || '';
+        currentMapComment = item.comment || '';
         document.querySelectorAll('.season-btn').forEach(b => b.classList.toggle('active', b.dataset.season === season));
         legend = item.legend && item.legend.length ? item.legend : DEFAULT_COLORS.map(color => ({color, label: ''}));
         const accessBtn = document.getElementById('accessBtn');
@@ -3328,7 +3348,8 @@
     });
 
     if (ACTIVE_TAB === 'draw') {
-        const requestedSeason = new URLSearchParams(window.location.search).get('season');
+        const params = new URLSearchParams(window.location.search);
+        const requestedSeason = params.get('season');
         if (requestedSeason && MAP_COORDS[requestedSeason]) {
             season = requestedSeason;
             RAW_COORDS = MAP_COORDS[season];
@@ -3342,6 +3363,17 @@
             try { legend = JSON.parse(saved); } catch (e) {}
         }
         renderLegend(); renderMap(); applyEditPermissions(); updateStatus();
+
+        const requestedMapId = params.get('map');
+        if (requestedMapId && /^\d+$/.test(requestedMapId)) {
+            fetch(`/state/maps/${requestedMapId}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) return toast(data.error || 'Карта недоступна.');
+                    loadMap(data.map);
+                })
+                .catch(() => toast('Не удалось открыть карту.'));
+        }
     }
 </script>
 

@@ -668,6 +668,49 @@
         .role-reservoir { background: rgba(74, 158, 255, 0.15); color: #4a9eff; border: 1px solid rgba(74, 158, 255, 0.45); }
         .role-state_admin { background: rgba(140, 200, 120, 0.15); color: #8ce078; border: 1px solid rgba(140, 200, 120, 0.5); }
 
+        .cab-maps { margin-top: 2rem; }
+        .cab-maps-head {
+            display: flex; align-items: baseline; justify-content: space-between;
+            gap: 1rem; margin-bottom: 0.85rem;
+        }
+        .cab-maps-head h2 {
+            font-family: 'Forum', serif; font-size: 1.25rem; color: var(--accent-warm);
+            margin: 0; font-weight: 400;
+        }
+        .cab-maps-head span { color: var(--dim); font-size: 0.76rem; }
+        .cab-maps-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 0.85rem;
+        }
+        .cab-map-card {
+            display: flex; flex-direction: column; gap: 0.5rem;
+            padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 12px;
+            background: linear-gradient(180deg, rgba(30,14,6,0.8), rgba(8,3,1,0.9));
+        }
+        .cab-map-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+        .cab-map-season {
+            padding: 0.18rem 0.5rem; border: 1px solid rgba(255,184,0,0.4);
+            border-radius: 999px; color: #ffd88a; font-size: 0.62rem;
+            letter-spacing: 1px; text-transform: uppercase;
+        }
+        .cab-map-role { color: var(--dim); font-size: 0.7rem; }
+        .cab-map-card h3 {
+            font-family: 'Forum', serif; font-size: 1.05rem; font-weight: 400;
+            color: var(--text); margin: 0;
+        }
+        .cab-map-meta { color: var(--dim); font-size: 0.74rem; }
+        .cab-map-comment {
+            margin: 0; padding: 0.55rem 0.65rem; border-left: 2px solid var(--accent);
+            background: rgba(255,69,0,0.06); border-radius: 0 7px 7px 0;
+            color: var(--muted); font-size: 0.8rem; line-height: 1.5;
+            white-space: pre-wrap; word-break: break-word;
+        }
+        .cab-map-card .btn { align-self: flex-start; margin-top: 0.15rem; }
+        .cab-maps-empty {
+            padding: 1.2rem 1rem; border: 1px dashed var(--line); border-radius: 12px;
+            color: var(--muted); font-size: 0.84rem;
+        }
+
         .cab-actions {
             margin-top: 1.5rem;
             display: flex;
@@ -1081,6 +1124,41 @@
         </div>
     </section>
     {% endif %}
+
+    {% set season_names = {'s1': 'S1', 's2': 'S2', 's3': 'S3', 's4': 'S4', 's5': 'S5 Море', 'pearl': 'Жемчуг'} %}
+    <section class="cab-maps">
+        <div class="cab-maps-head">
+            <h2>Карты с доступом</h2>
+            <span>{{ my_maps|length }} шт.</span>
+        </div>
+        {% if my_maps %}
+        <div class="cab-maps-grid">
+            {% for m in my_maps %}
+            <article class="cab-map-card">
+                <div class="cab-map-top">
+                    <span class="cab-map-season">{{ season_names.get(m.season, m.season) }}</span>
+                    <span class="cab-map-role">
+                        {% if m.owner_user_id == player.id %}владелец
+                        {% elif m.can_edit %}может рисовать
+                        {% else %}только просмотр{% endif %}
+                    </span>
+                </div>
+                <h3>{{ m.version_name }}</h3>
+                <div class="cab-map-meta">
+                    {{ m.state_name }} · {{ m.union_name }} · автор: {{ m.author }}
+                    {% if m.updated_at %} · {{ m.updated_at }}{% endif %}
+                </div>
+                {% if m.comment %}
+                <p class="cab-map-comment">{{ m.comment }}</p>
+                {% endif %}
+                <a class="btn" href="/state/draw?map={{ m.id }}">Открыть карту</a>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="cab-maps-empty">Пока нет карт, к которым вам дали доступ. Когда владелец откроет доступ, карта появится здесь.</div>
+        {% endif %}
+    </section>
 
     {% if player.linked_nickname and (has_duel_history or has_arcadia_history) %}
     <div class="cab-actions">

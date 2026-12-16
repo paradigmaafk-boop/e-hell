@@ -279,9 +279,14 @@ def init_db():
             owner_user_id INTEGER NOT NULL,
             legend TEXT NOT NULL DEFAULT '[]',
             cells TEXT NOT NULL DEFAULT '[]',
+            comment TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
         )
+    """)
+    cursor.execute("""
+        ALTER TABLE state_maps
+        ADD COLUMN IF NOT EXISTS comment TEXT NOT NULL DEFAULT ''
     """)
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS state_map_access (
@@ -2855,7 +2860,7 @@ def save_state_cells(cells_list):
 
 STATE_MAP_FIELDS = """m.id, m.season, m.version_name, m.state_name, m.union_name,
                       m.owner_user_id, m.legend, m.cells, m.created_at, m.updated_at,
-                      COALESCE(u.username, '—') AS author"""
+                      COALESCE(u.username, '—') AS author, m.comment"""
 
 
 def _state_map_row(row):
@@ -2869,11 +2874,13 @@ def _state_map_row(row):
         'cells': json.loads(row[7] or '[]'),
         'created_at': row[8], 'updated_at': row[9],
         'author': row[10],
+        'comment': row[11] or '',
+        'can_edit': bool(row[12]) if len(row) > 12 else False,
     }
 
 
 def create_state_map(season, version_name, state_name, union_name,
-                     owner_user_id, legend, cells):
+                     owner_user_id, legend, cells, comment=''):
     conn = get_connection()
     cursor = conn.cursor()
     now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
@@ -2881,12 +2888,12 @@ def create_state_map(season, version_name, state_name, union_name,
         cursor.execute("""
             INSERT INTO state_maps
                 (season, version_name, state_name, union_name, owner_user_id,
-                 legend, cells, created_at, updated_at)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                 legend, cells, comment, created_at, updated_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING id
         """, (season, version_name, state_name, union_name, owner_user_id,
               json.dumps(legend, ensure_ascii=False),
-              json.dumps(cells, ensure_ascii=False), now, now))
+              json.dumps(cells, ensure_ascii=False), comment or '', now, now))
         map_id = cursor.fetchone()[0]
         conn.commit()
         return map_id
@@ -2898,7 +2905,7 @@ def create_state_map(season, version_name, state_name, union_name,
         conn.close()
 
 
-def update_state_map(map_id, season, version_name, state_name, union_name, legend, cells):
+def update_state_map(map_id, season, version_name, state_name, union_name, legend, cells, comment=''):
     conn = get_connection()
     cursor = conn.cursor()
     now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
@@ -2906,11 +2913,11 @@ def update_state_map(map_id, season, version_name, state_name, union_name, legen
         cursor.execute("""
             UPDATE state_maps
             SET season = %s, version_name = %s, state_name = %s, union_name = %s,
-                legend = %s, cells = %s, updated_at = %s
+                legend = %s, cells = %s, comment = %s, updated_at = %s
             WHERE id = %s
         """, (season, version_name, state_name, union_name,
               json.dumps(legend, ensure_ascii=False),
-              json.dumps(cells, ensure_ascii=False), now, map_id))
+              json.dumps(cells, ensure_ascii=False), comment or '', now, map_id))
         conn.commit()
         return True
     except Exception as e:
@@ -2952,12 +2959,15 @@ def get_state_map(map_id):
 def get_state_maps_for_user(user_id):
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute(f"""SELECT {STATE_MAP_FIELDS}
+    cursor.execute(f"""SELECT {STATE_MAP_FIELDS},
+                              COALESCE(a.can_edit,
+                                       CASE WHEN m.owner_user_id = %s THEN 1 ELSE 0 END) AS can_edit
                        FROM state_maps m
                        LEFT JOIN users u ON u.id = m.owner_user_id
                        LEFT JOIN state_map_access a ON a.map_id = m.id AND a.user_id = %s
                        WHERE m.owner_user_id = %s OR a.id IS NOT NULL
-                       ORDER BY m.updated_at DESC, m.id DESC""", (user_id, user_id))
+                       ORDER BY m.updated_at DESC, m.id DESC""",
+                   (user_id, user_id, user_id))
     rows = cursor.fetchall()
     conn.close()
     return [_state_map_row(row) for row in rows]
