@@ -1,5 +1,6 @@
 import os
 import base64
+import gzip
 import json
 import mimetypes
 import re
@@ -86,6 +87,32 @@ def set_language(lang):
 
 
 @app.after_request
+def compress_response(response):
+    """Сжимаем крупные текстовые ответы: страницы весят заметно меньше."""
+    if request.method == 'HEAD' or response.direct_passthrough:
+        return response
+    if response.status_code < 200 or response.status_code >= 300:
+        return response
+    if response.headers.get('Content-Encoding'):
+        return response
+    if 'gzip' not in request.headers.get('Accept-Encoding', '').lower():
+        return response
+    mimetype = (response.mimetype or '').lower()
+    if not (mimetype.startswith('text/') or mimetype in (
+            'application/json', 'application/javascript', 'image/svg+xml',
+            'application/xml', 'text/xml')):
+        return response
+    data = response.get_data()
+    if len(data) < 1024:
+        return response
+    response.set_data(gzip.compress(data, 6))
+    response.headers['Content-Encoding'] = 'gzip'
+    response.headers['Content-Length'] = str(len(response.get_data()))
+    response.headers.add('Vary', 'Accept-Encoding')
+    return response
+
+
+@app.after_request
 def inject_language_switcher(response):
     if response.mimetype != 'text/html':
         return response
@@ -113,8 +140,8 @@ def inject_language_switcher(response):
     }, ensure_ascii=False)
     script = (
         f'<script>window.__I18N__ = {payload};</script>'
-        '<script src="/static/i18n.js?v=3" defer></script>'
-        '<script src="/static/holiday.js?v=1" defer></script>'
+        '<script src="/static/i18n.js?v=4" defer></script>'
+        '<script src="/static/holiday.js?v=2" defer></script>'
     )
     if '</head>' in html:
         html = html.replace('</head>', '<script>try{localStorage.removeItem("theme");}catch(e){}</script></head>', 1)

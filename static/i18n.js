@@ -576,12 +576,21 @@
     }
 
     let scheduled = false;
-    const observer = new MutationObserver(() => {
-        if (scheduled) return;
+    const pendingNodes = new Set();
+    const observer = new MutationObserver((mutations) => {
+        mutations.forEach(mutation => {
+            if (mutation.type === 'characterData') {
+                pendingNodes.add(mutation.target);
+            } else {
+                mutation.addedNodes.forEach(node => pendingNodes.add(node));
+            }
+        });
+        if (scheduled || !pendingNodes.size) return;
         scheduled = true;
         requestAnimationFrame(() => {
             scheduled = false;
-            translateDom(document.body);
+            pendingNodes.forEach(node => translateDom(node));
+            pendingNodes.clear();
         });
     });
     observer.observe(document.body, {childList: true, subtree: true, characterData: true});

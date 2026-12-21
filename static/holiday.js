@@ -90,16 +90,16 @@
     let flakes = [];
 
     function createFlakes() {
-        const count = Math.max(32, Math.min(85, Math.floor(width / 20)));
+        const count = Math.max(16, Math.min(45, Math.floor(width / 32)));
         flakes = Array.from({length: count}, () => ({
             x: Math.random() * width,
             y: Math.random() * height,
-            r: 0.8 + Math.random() * 1.9,
-            speed: 0.22 + Math.random() * 0.7,
-            drift: (Math.random() - 0.5) * 0.3,
-            sway: 0.25 + Math.random() * 0.9,
+            r: 0.8 + Math.random() * 1.7,
+            speed: 0.2 + Math.random() * 0.6,
+            drift: (Math.random() - 0.5) * 0.25,
+            sway: 0.2 + Math.random() * 0.8,
             phase: Math.random() * Math.PI * 2,
-            alpha: 0.25 + Math.random() * 0.55,
+            alpha: 0.22 + Math.random() * 0.45,
             warm: Math.random() > 0.72
         }));
     }
@@ -107,7 +107,7 @@
     function resize() {
         width = window.innerWidth;
         height = window.innerHeight;
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         canvas.width = Math.floor(width * dpr);
         canvas.height = Math.floor(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
