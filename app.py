@@ -89,6 +89,9 @@ def set_language(lang):
 @app.after_request
 def compress_response(response):
     """Сжимаем крупные текстовые ответы: страницы весят заметно меньше."""
+    if request.path.startswith('/static/') and response.status_code == 200:
+        response.headers['Cache-Control'] = 'public, max-age=3600'
+        response.headers.pop('Expires', None)
     if request.method == 'HEAD' or response.direct_passthrough:
         return response
     if response.status_code < 200 or response.status_code >= 300:
