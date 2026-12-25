@@ -338,10 +338,6 @@
                 {% if is_admin %}
                 <div class="map-save-row">
                     <button type="button" class="btn btn-primary" id="resMapSave">Сохранить карту</button>
-                    <button type="button" class="btn" id="addTeamBtn">Добавить команду</button>
-                    <label class="toolbar-color-label">Цвет новой команды
-                        <input type="color" id="newTeamColor" value="#c98f86">
-                    </label>
                     <span class="map-status" id="resMapStatus"></span>
                 </div>
                 {% endif %}
@@ -364,8 +360,11 @@
 
                 <div class="team-section-head">
                     <h3 style="margin:0;">Команды <span class="team-count" id="teamCount">0</span></h3>
-                    <button type="button" class="btn" id="addTeamBtn2">+ Новая</button>
                 </div>
+                <button type="button" class="btn btn-primary" id="addTeamBtn">Добавить команду</button>
+                <label class="toolbar-color-label" style="margin-top:0.45rem;">Цвет новой команды
+                    <input type="color" id="newTeamColor" value="#c98f86">
+                </label>
                 <p class="hint">Нажмите на команду в списке или на карте — справа появятся её настройки.</p>
                 <div class="team-list" id="teamList"></div>
 
