@@ -471,7 +471,7 @@
                 const perLine = Math.max(3, Math.floor(maxW / (fontSize * 0.6)));
                 const lines = [];
                 let rest = block.text;
-                while (rest && lines.length < 2) {
+                while (rest && lines.length < 3) {
                     if (rest.length <= perLine) { lines.push(rest); rest = ''; break; }
                     let cut = rest.slice(0, perLine);
                     const space = cut.lastIndexOf(' ');
@@ -514,7 +514,18 @@
                     tspan.textContent = line;
                     text.appendChild(tspan);
                 });
-                g.append(rect, text);
+                const labelGroup = document.createElementNS(svgNS, 'g');
+                labelGroup.appendChild(rect);
+                labelGroup.appendChild(text);
+                g.appendChild(labelGroup);
+                const textBox = text.getBBox();
+                const labelW = Math.max(textBox.width, bgWidth);
+                const labelH = Math.max(textBox.height, totalH);
+                const fitScale = Math.min(1, safeW / Math.max(1, labelW), safeH / Math.max(1, labelH));
+                if (fitScale < 1) {
+                    labelGroup.setAttribute('transform',
+                        'translate(' + box.cx + ' ' + box.cy + ') scale(' + fitScale + ') translate(' + (-box.cx) + ' ' + (-box.cy) + ')');
+                }
             }
             svg.appendChild(g);
         });
