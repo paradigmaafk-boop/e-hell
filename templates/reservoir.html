@@ -90,6 +90,11 @@
         .toolbar-color-label input[type="color"] {
             width: 42px; height: 32px; border: 1px solid var(--line); border-radius: 7px; background: transparent;
         }
+        .team-pastels { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem; }
+        .team-pastel {
+            width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+            border: 2px solid rgba(0,0,0,0.25); padding: 0;
+        }
 
         .side-panel {
             border: 1px solid var(--line); border-radius: 12px; padding: 0.85rem;
@@ -310,7 +315,7 @@
                     <button type="button" class="btn btn-primary" id="resMapSave">Сохранить карту</button>
                     <button type="button" class="btn" id="addTeamBtn">Добавить команду</button>
                     <label class="toolbar-color-label">Цвет новой команды
-                        <input type="color" id="newTeamColor" value="#ff8c1a">
+                        <input type="color" id="newTeamColor" value="#c98f86">
                     </label>
                     <span class="map-status" id="resMapStatus"></span>
                 </div>
@@ -347,7 +352,8 @@
                 </div>
                 <div class="field-row">
                     <label for="teamColor">Цвет команды</label>
-                    <input type="color" id="teamColor" value="#ff8c1a">
+                    <input type="color" id="teamColor" value="#c98f86">
+                    <div class="team-pastels" id="teamPastels"></div>
                 </div>
                 <div class="field-row">
                     <label for="teamWidth">Ширина таблички</label>
@@ -402,6 +408,18 @@
     ];
     const ICON_MAP = Object.fromEntries(ICONS.map(i => [i.key, i.name]));
     const ICON_KEYS = new Set(ICONS.map(i => i.key));
+    const PASTELS = ['#c98f86', '#c7a27c', '#a8b89a', '#9fb7b5', '#a9a6c4', '#d1b48c', '#b3a3a8', '#9fb0c4'];
+
+    function softenColor(hex, amount) {
+        const clean = String(hex || '#c98f86').replace('#', '');
+        if (clean.length !== 6) return '#d8b5a8';
+        const mix = amount == null ? 0.32 : amount;
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        const to = c => Math.round(c + (246 - c) * mix).toString(16).padStart(2, '0');
+        return '#' + to(r) + to(g) + to(b);
+    }
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = document.getElementById('resMapSvg');
     const saved = window.RES_MAP_DATA || {blocks: {}, notes: []};
@@ -423,12 +441,80 @@
         return {x: minX, y: minY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, w: maxX - minX, h: maxY - minY};
     }
 
+    function parsePolygonPoints(points) {
+        const nums = String(points).split(',').map(Number);
+        const out = [];
+        for (let i = 0; i < nums.length; i += 2) out.push({x: nums[i], y: nums[i + 1]});
+        return out;
+    }
+
+    function lineIntersection(a, b, c, d) {
+        const den = (a.x - b.x) * (c.y - d.y) - (a.y - b.y) * (c.x - d.x);
+        if (Math.abs(den) < 1e-7) return null;
+        const t = ((a.x - c.x) * (c.y - d.y) - (a.y - c.y) * (c.x - d.x)) / den;
+        return {x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y)};
+    }
+
+    function normalizePolygon(points, margin) {
+        const marginValue = margin == null ? 3.2 : margin;
+        const step = 4;
+        const raw = parsePolygonPoints(points);
+        const snapped = raw.map(p => ({
+            x: Math.round(p.x / step) * step,
+            y: Math.round(p.y / step) * step
+        }));
+        const pts = snapped.filter((p, i) => {
+            const prev = snapped[(i - 1 + snapped.length) % snapped.length];
+            return p.x !== prev.x || p.y !== prev.y;
+        });
+        if (pts.length < 3) return points;
+
+        const centroid = pts.reduce((acc, p) => ({x: acc.x + p.x / pts.length, y: acc.y + p.y / pts.length}), {x: 0, y: 0});
+        const edges = pts.map((p, i) => {
+            const q = pts[(i + 1) % pts.length];
+            const dx = q.x - p.x, dy = q.y - p.y;
+            const len = Math.hypot(dx, dy) || 1;
+            let nx = -dy / len, ny = dx / len;
+            if ((centroid.x - p.x) * nx + (centroid.y - p.y) * ny < 0) {
+                nx = -nx; ny = -ny;
+            }
+            return {
+                a: {x: p.x + nx * marginValue, y: p.y + ny * marginValue},
+                b: {x: q.x + nx * marginValue, y: q.y + ny * marginValue}
+            };
+        });
+        const inset = [];
+        for (let i = 0; i < edges.length; i++) {
+            const prev = edges[(i - 1 + edges.length) % edges.length];
+            const cur = edges[i];
+            const hit = lineIntersection(prev.a, prev.b, cur.a, cur.b);
+            if (hit && Number.isFinite(hit.x) && Number.isFinite(hit.y)) {
+                inset.push(hit);
+            } else {
+                inset.push({x: (prev.b.x + cur.a.x) / 2, y: (prev.b.y + cur.a.y) / 2});
+            }
+        }
+        const area = Math.abs(inset.reduce((sum, p, i) => {
+            const q = inset[(i + 1) % inset.length];
+            return sum + p.x * q.y - q.x * p.y;
+        }, 0) / 2);
+        if (!inset.length || area < 80) {
+            const maxDim = Math.max(...pts.map(p => Math.max(Math.abs(p.x - centroid.x), Math.abs(p.y - centroid.y))), 1);
+            const k = Math.max(0.55, 1 - marginValue * 1.8 / maxDim);
+            return pts.map(p => [Math.round((centroid.x + (p.x - centroid.x) * k) * 10) / 10,
+                                 Math.round((centroid.y + (p.y - centroid.y) * k) * 10) / 10].join(',')).join(',');
+        }
+        return inset.map(p => Math.round(p.x * 10) / 10 + ',' + Math.round(p.y * 10) / 10).join(',');
+    }
+
     function textColor(hex) {
         const h = (hex || '#ff8c1a').replace('#', '');
         if (h.length !== 6) return '#1b0d05';
         const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
         return (r * 0.299 + g * 0.587 + b * 0.114) > 150 ? '#1b0d05' : '#fffdf6';
     }
+
+    const RENDER_POLYGONS = MAP_POLYGONS.map(points => normalizePolygon(points));
 
     function pointInPoly(poly, x, y) {
         if (!poly || typeof poly.isPointInFill !== 'function') return true;
@@ -515,6 +601,33 @@
         return {size: Math.max(7, size), centerY};
     }
 
+    function renderPastels() {
+        const box = document.getElementById('teamPastels');
+        if (!box) return;
+        box.innerHTML = '';
+        PASTELS.forEach(color => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'team-pastel';
+            button.style.background = color;
+            button.title = color;
+            button.addEventListener('click', () => {
+                const note = state.notes.find(n => n.id === selectedTeamId);
+                if (note) {
+                    note.color = color;
+                    const input = document.getElementById('teamColor');
+                    if (input) input.value = color;
+                    renderMap();
+                } else {
+                    const input = document.getElementById('newTeamColor');
+                    if (input) input.value = color;
+                }
+                renderPastels();
+            });
+            box.appendChild(button);
+        });
+    }
+
     function renderToolbar() {
         const bar = document.getElementById('iconToolbar');
         bar.innerHTML = '';
@@ -565,9 +678,9 @@
         state.notes.forEach(note => {
             if (note.target === '' || note.target == null) return;
             const index = Number(note.target);
-            if (MAP_POLYGONS[index] && !targetTeams.has(index)) targetTeams.set(index, note);
+            if (RENDER_POLYGONS[index] && !targetTeams.has(index)) targetTeams.set(index, note);
         });
-        MAP_POLYGONS.forEach((points, index) => {
+        RENDER_POLYGONS.forEach((points, index) => {
             const block = state.blocks[String(index)] || {};
             const box = bbox(points);
             const g = document.createElementNS(svgNS, 'g');
@@ -575,14 +688,17 @@
             poly.setAttribute('points', points.split(',').join(' '));
             poly.setAttribute('class', 'res-poly' + (selectedIndex === index ? ' selected' : ''));
             poly.setAttribute('fill', '#f8ecc9');
-            poly.setAttribute('stroke', 'url(#fireStroke)');
-            poly.setAttribute('stroke-width', '2');
+            poly.setAttribute('stroke', '#8a5a33');
+            poly.setAttribute('stroke-width', '1.5');
+            poly.setAttribute('vector-effect', 'non-scaling-stroke');
             const linkedTeam = targetTeams.get(index);
             if (linkedTeam) {
-                poly.setAttribute('stroke', linkedTeam.color || '#ff8c1a');
+                poly.setAttribute('stroke', softenColor(linkedTeam.color, 0.22));
                 poly.setAttribute('stroke-width', '4');
             }
-            const labelColor = linkedTeam ? (linkedTeam.color || '#ff8c1a') : (block.color || '#ff8c1a');
+            const labelColor = linkedTeam
+                ? softenColor(linkedTeam.color, 0.42)
+                : (block.color || '#ff8c1a');
             poly.addEventListener('click', () => selectBlock(index));
             poly.addEventListener('dragover', e => { e.preventDefault(); poly.classList.add('drop-hover'); });
             poly.addEventListener('dragleave', () => poly.classList.remove('drop-hover'));
@@ -770,7 +886,7 @@
         const select = document.getElementById('teamTarget');
         if (!select) return;
         select.innerHTML = '<option value="">— не выбран —</option>';
-        MAP_POLYGONS.forEach((_, index) => {
+        RENDER_POLYGONS.forEach((_, index) => {
             const option = document.createElement('option');
             option.value = String(index);
             option.textContent = blockDisplayName(index);
@@ -785,21 +901,21 @@
         state.notes.forEach(note => {
             if (note.target === '' || note.target == null) return;
             const index = Number(note.target);
-            if (!MAP_POLYGONS[index]) return;
-            const blockBox = bbox(MAP_POLYGONS[index]);
+            if (!RENDER_POLYGONS[index]) return;
+            const blockBox = bbox(RENDER_POLYGONS[index]);
             const x1 = note.x + (note.w || 190) / 2;
             const y1 = note.y + (note.h || 70);
             const line = document.createElementNS(svgNS, 'line');
             line.setAttribute('x1', x1); line.setAttribute('y1', y1);
             line.setAttribute('x2', blockBox.cx); line.setAttribute('y2', blockBox.cy);
-            line.setAttribute('stroke', note.color || '#ff8c1a');
+            line.setAttribute('stroke', softenColor(note.color, 0.22));
             line.setAttribute('stroke-width', '2.4');
             line.setAttribute('opacity', '0.72');
             line.setAttribute('class', 'team-link');
             const dot = document.createElementNS(svgNS, 'circle');
             dot.setAttribute('cx', blockBox.cx); dot.setAttribute('cy', blockBox.cy);
             dot.setAttribute('r', '5');
-            dot.setAttribute('fill', note.color || '#ff8c1a');
+            dot.setAttribute('fill', softenColor(note.color, 0.16));
             dot.setAttribute('stroke', 'rgba(60,35,10,0.6)');
             dot.setAttribute('stroke-width', '1.2');
             dot.setAttribute('class', 'team-target-dot');
@@ -875,6 +991,7 @@
 
             const targetName = note.target === '' || note.target == null
                 ? '' : blockDisplayName(Number(note.target));
+            const teamColor = softenColor(note.color, 0.45);
             const headerH = targetName ? 38 : 22;
             const lineH = 14;
             const widthValue = note.w;
@@ -895,7 +1012,7 @@
             rect.setAttribute('width', widthValue);
             rect.setAttribute('height', heightValue);
             rect.setAttribute('rx', 8);
-            rect.setAttribute('fill', note.color || '#ff8c1a');
+            rect.setAttribute('fill', teamColor);
             rect.setAttribute('fill-opacity', '0.94');
             rect.setAttribute('stroke', 'rgba(60,35,10,0.65)');
             rect.setAttribute('stroke-width', '1.6');
@@ -906,7 +1023,7 @@
             title.setAttribute('x', 10);
             title.setAttribute('y', 16);
             title.setAttribute('font-size', 13);
-            title.setAttribute('fill', textColor(note.color));
+            title.setAttribute('fill', textColor(teamColor));
             title.textContent = note.title || 'Команда';
             if ((note.title || '').length * 7 > widthValue - 20) {
                 title.setAttribute('textLength', Math.max(20, widthValue - 20));
@@ -919,7 +1036,7 @@
                 targetText.setAttribute('x', 10);
                 targetText.setAttribute('y', 31);
                 targetText.setAttribute('font-size', 10.5);
-                targetText.setAttribute('fill', textColor(note.color));
+                targetText.setAttribute('fill', textColor(teamColor));
                 targetText.textContent = '→ ' + targetName;
                 if (targetText.textContent.length * 6.2 > widthValue - 20) {
                     targetText.setAttribute('textLength', Math.max(20, widthValue - 20));
@@ -933,7 +1050,7 @@
             body.setAttribute('x', 10);
             body.setAttribute('y', headerH + 12);
             body.setAttribute('font-size', 11.5);
-            body.setAttribute('fill', textColor(note.color));
+            body.setAttribute('fill', textColor(teamColor));
             lines.forEach((line, li) => {
                 const tspan = document.createElementNS(svgNS, 'tspan');
                 tspan.setAttribute('x', 10);
@@ -1172,7 +1289,10 @@
         }
     }
 
-    if (window.RES_CAN_EDIT) renderToolbar();
+    if (window.RES_CAN_EDIT) {
+        renderToolbar();
+        renderPastels();
+    }
     const initialTab = new URLSearchParams(window.location.search).get('tab');
     if (initialTab === 'map') {
         showResTab('map');
