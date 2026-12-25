@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Резервуар | [HEL] Ацкое Пламя</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Forum&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <style>
+        .res-tabs {
+            display: flex; gap: 0.4rem; margin: 0.9rem 0 1rem;
+            padding: 0.35rem; border: 1px solid rgba(255,184,0,0.24); border-radius: 13px;
+            background: linear-gradient(180deg, rgba(40,20,8,0.72), rgba(8,3,1,0.82));
+        }
+        .res-tab {
+            flex: 1; padding: 0.65rem 0.8rem; border: 1px solid transparent; border-radius: 9px;
+            background: transparent; color: #a98f72; font: inherit; font-size: 0.82rem;
+            font-weight: 700; letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+        }
+        .res-tab.active {
+            color: #fff3cd; border-color: rgba(255,184,0,0.4);
+            background: linear-gradient(135deg, rgba(255,69,0,0.26), rgba(255,160,20,0.1));
+        }
+        .res-pane[hidden] { display: none; }
+
+        .res-info {
+            display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+            padding: 0.9rem 1.1rem; margin-bottom: 1rem;
+            border: 1px solid rgba(255,184,0,0.28); border-radius: 12px;
+            background: linear-gradient(180deg, rgba(35,16,6,0.85), rgba(10,4,2,0.9));
+        }
+        .res-info-date { font-family: 'Forum', serif; font-size: 1.15rem; color: var(--accent-warm); }
+        .res-info-note { color: var(--muted); font-size: 0.78rem; }
+        .res-info-actions { margin-left: auto; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+        .res-table-wrap { border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; margin-top: 1rem; }
+        .res-table { width: 100%; border-collapse: collapse; min-width: 560px; }
+        .res-table th {
+            padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--line);
+            color: var(--dim); font-size: 0.64rem; letter-spacing: 1.2px;
+            text-transform: uppercase; text-align: left;
+        }
+        .res-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: 0.84rem; }
+        .res-table tr:last-child td { border-bottom: 0; }
+        .res-table .place { color: var(--dim); width: 40px; }
+        .res-table .place.top { color: #ffd166; font-weight: 800; }
+        .res-table .nick { color: var(--text); font-weight: 600; }
+        .res-table .power { color: #9ee6b3; font-variant-numeric: tabular-nums; }
+
+        .map-editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1rem; align-items: start; }
+        .map-card { border: 1px solid var(--line); border-radius: 14px; background: #fff; padding: 0.45rem; }
+        .map-card svg { display: block; width: 100%; height: auto; max-height: 70vh; margin: auto; background: #fff; }
+        .res-poly { cursor: pointer; transition: fill 0.15s ease; }
+        .res-poly.selected { stroke: #ff4500 !important; stroke-width: 3 !important; }
+        .res-poly.drop-hover { fill: rgba(255,140,0,0.25) !important; }
+        .res-icon { pointer-events: none; user-select: none; }
+        .res-label-text { pointer-events: none; font-family: 'Inter', sans-serif; font-weight: 700; }
+
+        .map-toolbar {
+            display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.55rem; margin-bottom: 0.7rem;
+            border: 1px solid var(--line); border-radius: 12px; background: rgba(10,5,3,0.55);
+        }
+        .icon-btn {
+            display: inline-flex; flex-direction: column; align-items: center; gap: 0.15rem;
+            width: 78px; padding: 0.4rem 0.25rem; border: 1px solid var(--line); border-radius: 9px;
+            background: rgba(10,5,3,0.62); color: var(--muted); font: inherit; font-size: 0.6rem;
+            cursor: grab; text-align: center; line-height: 1.2;
+        }
+        .icon-btn:hover, .icon-btn.active { border-color: var(--accent); color: var(--accent-warm); background: rgba(255,69,0,0.12); }
+        .icon-btn .icon-emoji { font-size: 1.35rem; line-height: 1; }
+
+        .side-panel {
+            border: 1px solid var(--line); border-radius: 12px; padding: 0.85rem;
+            background: linear-gradient(180deg, rgba(30,14,6,0.8), rgba(8,3,1,0.9));
+        }
+        .side-panel h3 { font-family: 'Forum', serif; font-size: 1rem; color: var(--accent-warm); margin: 0 0 0.6rem; font-weight: 400; }
+        .field-row { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.6rem; }
+        .field-row label { color: var(--dim); font-size: 0.68rem; }
+        .field-row input[type="text"], .field-row textarea {
+            padding: 0.48rem 0.55rem; border: 1px solid var(--line); border-radius: 7px;
+            background: rgba(10,5,3,0.8); color: var(--text); font: inherit; font-size: 0.84rem;
+        }
+        .field-row input[type="color"] { width: 100%; height: 34px; border: 1px solid var(--line); border-radius: 7px; background: transparent; cursor: pointer; }
+        .side-panel .btn { width: 100%; margin-top: 0.25rem; }
+        .side-panel .hint { color: var(--dim); font-size: 0.72rem; line-height: 1.45; }
+
+        .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin: 1rem 0 0.6rem; }
+        .notes-head h3 { font-family: 'Forum', serif; color: var(--accent-warm); font-size: 1.05rem; margin: 0; font-weight: 400; }
+        .notes-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.6rem; }
+        .note-card { border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem; background: rgba(10,5,3,0.45); }
+        .note-card textarea {
+            width: 100%; min-height: 74px; resize: vertical; padding: 0.45rem 0.5rem;
+            border: 1px solid var(--line); border-radius: 7px; background: rgba(10,5,3,0.8);
+            color: var(--text); font: inherit; font-size: 0.8rem; line-height: 1.4;
+        }
+        .note-card-foot { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.45rem; }
+        .note-card-foot input[type="color"] { width: 42px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: transparent; }
+        .note-card-foot .btn { margin-left: auto; padding: 0.3rem 0.55rem; font-size: 0.72rem; }
+
+        .map-save-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.8rem; }
+        .map-status { color: #9ee6b3; font-size: 0.78rem; }
+        .map-status.error { color: #ff9a87; }
+
+        @media (max-width: 900px) {
+            .map-editor-grid { grid-template-columns: 1fr; }
+            .side-panel { order: -1; }
+        }
+    </style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute;" aria-hidden="true">
+    <defs>
+        <linearGradient id="fireStroke" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ff2200"/><stop offset="40%" stop-color="#ff8800"/>
+            <stop offset="70%" stop-color="#ffcc00"/><stop offset="100%" stop-color="#ff6600"/>
+        </linearGradient>
+    </defs>
+</svg>
+
+<div class="wrap">
+    <header class="header">
+        <a href="/" class="brand">
+            <div class="brand-emblem">
+                <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+                    <circle class="ring-outer" cx="30" cy="30" r="24" />
+                    <circle class="ring-inner" cx="30" cy="30" r="18" />
+                    <g class="rotating-group">
+                        <path class="beam" d="M 30 6 L 27 16 L 30 14 L 33 16 Z" />
+                        <path class="beam" d="M 30 54 L 27 44 L 30 46 L 33 44 Z" />
+                        <path class="beam" d="M 6 30 L 16 27 L 14 30 L 16 33 Z" />
+                        <path class="beam" d="M 54 30 L 44 27 L 46 30 L 44 33 Z" />
+                    </g>
+                    <circle class="axis-glow" cx="30" cy="30" r="7" />
+                    <circle class="axis-core" cx="30" cy="30" r="2.4" />
+                </svg>
+            </div>
+            <div class="brand-text"><span class="brand-name">[HEL] Ацкое Пламя</span></div>
+        </a>
+        <div class="header-right">
+            <span class="user">Привет, <b>{{ session['username'] }}</b></span>
+            <a href="/cabinet" class="link-btn header-link">Кабинет</a>
+            <a href="/logout" class="link-btn header-link">Выйти</a>
+            <button class="moon" id="theme-toggle">🌙</button>
+        </div>
+    </header>
+
+    <nav class="nav">
+        <a href="/rating/total"><span class="nav-full">Рейтинги</span><span class="nav-short">Рейтинги</span></a>
+        {% if state_available %}
+        <a href="/state"><span class="nav-full">Карты</span><span class="nav-short">Карты</span></a>
+        {% endif %}
+        <a href="/reservoir" class="active"><span class="nav-full">Резервуар</span><span class="nav-short">Резервуар</span></a>
+        <a href="/calculator"><span class="nav-full">Калькулятор</span><span class="nav-short">Калькулятор</span></a>
+        {% if session.get('role') in ['admin', 'super_admin'] %}
+        <a href="/admin" class="nav-admin" title="Админ-панель">⚙</a>
+        {% endif %}
+    </nav>
+
+    <div class="page-head">
+        <h1 class="page-title">Резервуар</h1>
+        <p class="page-sub">Запись на игру и карта боя.</p>
+    </div>
+
+    <div class="res-tabs">
+        <button type="button" class="res-tab active" data-res-tab="signup">Запись</button>
+        <button type="button" class="res-tab" data-res-tab="map">Карта</button>
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+            <div class="flash-message">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <section class="res-pane" id="resSignupPane">
+        <div class="res-info">
+            <div>
+                <div class="res-info-date" id="gameDateLabel">{{ game_date }}</div>
+                <div class="res-info-note">Игра каждое воскресенье в 14:00. Заявки обнуляются в понедельник в 01:00.</div>
+            </div>
+            <div class="res-info-actions">
+                {% if is_linked %}
+                    {% if my_signup %}
+                    <form action="/reservoir/cancel" method="post">
+                        <button type="submit" class="btn">Отменить заявку</button>
+                    </form>
+                    {% else %}
+                    <form action="/reservoir/signup" method="post">
+                        <button type="submit" class="btn btn-primary">Записаться на игру</button>
+                    </form>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+
+        {% if is_linked %}
+        <div class="res-table-wrap">
+            <table class="res-table">
+                <thead>
+                    <tr><th>#</th><th>Ник</th><th>БМ 1-го отряда</th><th>Время заявки</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in signups %}
+                    <tr>
+                        <td class="place {% if loop.index <= 3 %}top{% endif %}">{{ loop.index }}</td>
+                        <td class="nick">{{ row[4] or row[3] }}</td>
+                        <td class="power">{{ row[5] if row[5] is not none else '—' }}</td>
+                        <td>{{ row[2] }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" style="text-align:center; color:var(--muted); padding:1.2rem;">Заявок пока нет. Будьте первым.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="res-info" style="margin-top:1rem;">
+            <div class="res-info-note">Чтобы видеть список заявок и записываться, привяжите никнейм в личном кабинете.</div>
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="res-pane" id="resMapPane" hidden>
+        <div class="map-toolbar" id="iconToolbar"></div>
+        <div class="map-editor-grid">
+            <div>
+                <div class="map-card">
+                    <svg id="resMapSvg" viewBox="0 0 800 544" preserveAspectRatio="xMidYMid meet"></svg>
+                </div>
+                <div class="map-save-row">
+                    <button type="button" class="btn btn-primary" id="resMapSave">Сохранить карту</button>
+                    <span class="map-status" id="resMapStatus"></span>
+                </div>
+
+                <div class="notes-head">
+                    <h3>Заметки вне карты</h3>
+                    <button type="button" class="btn" id="addNoteBtn">Добавить заметку</button>
+                </div>
+                <div class="notes-list" id="notesList"></div>
+            </div>
+
+            <div class="side-panel">
+                <h3>Блок карты</h3>
+                <div class="field-row">
+                    <label for="blockText">Текст в блоке</label>
+                    <input type="text" id="blockText" maxlength="80" placeholder="Например: наш союз">
+                </div>
+                <div class="field-row">
+                    <label for="blockColor">Цвет текстового поля</label>
+                    <input type="color" id="blockColor" value="#ff8c1a">
+                </div>
+                <button type="button" class="btn" id="removeIconBtn">Убрать иконку</button>
+                <button type="button" class="btn" id="clearBlockBtn">Очистить блок</button>
+                <p class="hint" id="blockHint">Выберите блок на карте. Иконку можно перетащить прямо на блок или выбрать её в панели и кликнуть по блоку.</p>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+    window.RES_MAP_DATA = {{ map_json|safe }};
+</script>
+<script>
+(function () {
+    const MAP_POLYGONS = [
+        "207,128,246,92,288,96,303,87,350,132,271,185",
+        "203,239,268,228,271,186,206,127,172,187",
+        "270,207,319,233,365,197,325,150,271,186",
+        "350,132,381,112,443,165,395,198,366,197,325,150",
+        "518,104,526,151,544,185,629,176,617,128,567,112",
+        "508,214,544,186,526,151,518,105,462,117,443,165,443,210",
+        "320,233,321,272,389,304,419,303,468,251,444,212,443,166,395,198,365,196",
+        "446,278,484,300,528,257,508,214,444,211,470,252",
+        "171,351,194,318,193,274,203,240,265,319,262,367,212,407",
+        "287,290,320,271,319,233,270,207,269,227,202,239,266,318",
+        "260,432,214,408,263,368,266,318,287,290,320,271,365,293,346,421",
+        "374,422,420,429,436,330,420,303,389,304,365,293,346,422",
+        "445,437,482,419,502,345,484,300,446,277,421,304,438,331,421,431",
+        "522,429,483,418,502,345,485,300,529,257,549,365,587,410,551,435",
+        "612,271,530,258,550,366,587,410,614,398,646,345,639,290",
+        "629,176,626,214,609,268,531,257,509,214,546,185",
+        "463,114,443,162,380,113,351,131,312,92,388,79,443,88"
+    ];
+    const ICONS = [
+        {key: 'barrel', emoji: '🛢️', name: 'Бочка с водой'},
+        {key: 'castle', emoji: '🏰', name: 'Центральный замок'},
+        {key: 'helipad', emoji: '🚁', name: 'Вертолётная площадка'},
+        {key: 'power', emoji: '⚡', name: 'Электростанция'},
+        {key: 'military', emoji: '🎖️', name: 'Военная база'},
+        {key: 'science', emoji: '🔬', name: 'Научная база'},
+        {key: 'water', emoji: '💧', name: 'Водяной завод'},
+        {key: 'treatment', emoji: '🧪', name: 'Водоочистительный центр'}
+    ];
+    const ICON_MAP = Object.fromEntries(ICONS.map(i => [i.key, i.emoji]));
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.getElementById('resMapSvg');
+    const saved = window.RES_MAP_DATA || {blocks: {}, notes: []};
+    let state = {
+        blocks: saved.blocks || {},
+        notes: Array.isArray(saved.notes) ? saved.notes : []
+    };
+    let selectedIndex = null;
+    let pendingIcon = null;
+
+    function bbox(points) {
+        const nums = points.split(',').map(Number);
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (let i = 0; i < nums.length; i += 2) {
+            minX = Math.min(minX, nums[i]); maxX = Math.max(maxX, nums[i]);
+            minY = Math.min(minY, nums[i + 1]); maxY = Math.max(maxY, nums[i + 1]);
+        }
+        return {cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, w: maxX - minX, h: maxY - minY};
+    }
+
+    function textColor(hex) {
+        const h = (hex || '#ff8c1a').replace('#', '');
+        if (h.length !== 6) return '#1b0d05';
+        const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+        return (r * 0.299 + g * 0.587 + b * 0.114) > 150 ? '#1b0d05' : '#fffdf6';
+    }
+
+    function renderToolbar() {
+        const bar = document.getElementById('iconToolbar');
+        bar.innerHTML = '';
+        ICONS.forEach(icon => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'icon-btn' + (pendingIcon === icon.key ? ' active' : '');
+            btn.draggable = true;
+            btn.dataset.icon = icon.key;
+            btn.innerHTML = '<span class="icon-emoji">' + icon.emoji + '</span><span>' + icon.name + '</span>';
+            btn.addEventListener('dragstart', e => {
+                e.dataTransfer.setData('text/plain', icon.key);
+                e.dataTransfer.effectAllowed = 'copy';
+            });
+            btn.addEventListener('click', () => {
+                pendingIcon = pendingIcon === icon.key ? null : icon.key;
+                renderToolbar();
+            });
+            bar.appendChild(btn);
+        });
+    }
+
+    function renderMap() {
+        svg.innerHTML = '';
+        const defs = document.createElementNS(svgNS, 'defs');
+        defs.innerHTML = '<linearGradient id="fireStroke" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff2200"/><stop offset="40%" stop-color="#ff8800"/><stop offset="70%" stop-color="#ffcc00"/><stop offset="100%" stop-color="#ff6600"/></linearGradient>';
+        svg.appendChild(defs);
+
+        MAP_POLYGONS.forEach((points, index) => {
+            const block = state.blocks[String(index)] || {};
+            const box = bbox(points);
+            const g = document.createElementNS(svgNS, 'g');
+            const poly = document.createElementNS(svgNS, 'polygon');
+            poly.setAttribute('points', points.split(',').join(' '));
+            poly.setAttribute('class', 'res-poly' + (selectedIndex === index ? ' selected' : ''));
+            poly.setAttribute('fill', '#ffffff');
+            poly.setAttribute('stroke', 'url(#fireStroke)');
+            poly.setAttribute('stroke-width', '2');
+            poly.addEventListener('click', () => selectBlock(index));
+            poly.addEventListener('dragover', e => { e.preventDefault(); poly.classList.add('drop-hover'); });
+            poly.addEventListener('dragleave', () => poly.classList.remove('drop-hover'));
+            poly.addEventListener('drop', e => {
+                e.preventDefault(); poly.classList.remove('drop-hover');
+                const icon = e.dataTransfer.getData('text/plain');
+                if (ICON_MAP[icon]) setBlockIcon(index, icon);
+            });
+            g.appendChild(poly);
+
+            const iconKey = block.icon || '';
+            if (ICON_MAP[iconKey]) {
+                const iconText = document.createElementNS(svgNS, 'text');
+                iconText.setAttribute('class', 'res-icon');
+                iconText.setAttribute('x', box.cx);
+                iconText.setAttribute('y', box.cy - Math.min(38, box.h * 0.1));
+                iconText.setAttribute('text-anchor', 'middle');
+                iconText.setAttribute('font-size', Math.max(16, Math.min(34, Math.min(box.w, box.h) / 2.3)));
+                iconText.textContent = ICON_MAP[iconKey];
+                g.appendChild(iconText);
+            }
+
+            if (block.text) {
+                const fontSize = Math.max(9, Math.min(15, Math.min(box.w, box.h) / 4.6));
+                const width = Math.max(30, Math.min(box.w - 8, block.text.length * fontSize * 0.62 + 12));
+                const height = fontSize + 8;
+                const x = box.cx - width / 2;
+                const y = box.cy + Math.min(28, box.h * 0.18);
+                const rect = document.createElementNS(svgNS, 'rect');
+                rect.setAttribute('x', x);
+                rect.setAttribute('y', y - height / 2);
+                rect.setAttribute('width', width);
+                rect.setAttribute('height', height);
+                rect.setAttribute('rx', 4);
+                rect.setAttribute('fill', block.color || '#ff8c1a');
+                rect.setAttribute('stroke', 'rgba(0,0,0,0.35)');
+                rect.setAttribute('class', 'res-label-text');
+                const text = document.createElementNS(svgNS, 'text');
+                text.setAttribute('class', 'res-label-text');
+                text.setAttribute('x', box.cx);
+                text.setAttribute('y', y + fontSize * 0.34);
+                text.setAttribute('text-anchor', 'middle');
+                text.setAttribute('font-size', fontSize);
+                text.setAttribute('fill', textColor(block.color || '#ff8c1a'));
+                text.textContent = block.text;
+                g.append(rect, text);
+            }
+            svg.appendChild(g);
+        });
+    }
+
+    function selectBlock(index) {
+        selectedIndex = index;
+        if (pendingIcon) {
+            setBlockIcon(index, pendingIcon);
+            pendingIcon = null;
+            renderToolbar();
+            return;
+        }
+        syncPanel();
+        renderMap();
+    }
+
+    function setBlockIcon(index, iconKey) {
+        const key = String(index);
+        state.blocks[key] = state.blocks[key] || {};
+        state.blocks[key].icon = iconKey;
+        renderMap();
+        syncPanel();
+        setStatus('Не забудьте сохранить карту.');
+    }
+
+    function syncPanel() {
+        const text = document.getElementById('blockText');
+        const color = document.getElementById('blockColor');
+        const hint = document.getElementById('blockHint');
+        if (selectedIndex === null) {
+            text.value = ''; text.disabled = true;
+            color.value = '#ff8c1a'; color.disabled = true;
+            hint.textContent = 'Выберите блок на карте.';
+            return;
+        }
+        const block = state.blocks[String(selectedIndex)] || {};
+        text.disabled = false; color.disabled = false;
+        text.value = block.text || '';
+        color.value = block.color || '#ff8c1a';
+        hint.textContent = 'Блок №' + (selectedIndex + 1) + '. Иконка: ' + (ICON_MAP[block.icon] || 'нет');
+    }
+
+    function setStatus(text, error) {
+        const el = document.getElementById('resMapStatus');
+        el.textContent = text || '';
+        el.classList.toggle('error', !!error);
+    }
+
+    function renderNotes() {
+        const box = document.getElementById('notesList');
+        box.innerHTML = '';
+        state.notes.forEach(note => {
+            const card = document.createElement('div');
+            card.className = 'note-card';
+            const ta = document.createElement('textarea');
+            ta.maxLength = 500;
+            ta.placeholder = 'Текст заметки';
+            ta.value = note.text || '';
+            ta.addEventListener('input', () => { note.text = ta.value; setStatus('Не забудьте сохранить карту.'); });
+            const foot = document.createElement('div');
+            foot.className = 'note-card-foot';
+            const color = document.createElement('input');
+            color.type = 'color';
+            color.value = note.color || '#ff8c1a';
+            color.addEventListener('input', () => { note.color = color.value; });
+            const del = document.createElement('button');
+            del.type = 'button'; del.className = 'btn'; del.textContent = 'Удалить';
+            del.addEventListener('click', () => {
+                state.notes = state.notes.filter(n => n.id !== note.id);
+                renderNotes(); setStatus('Не забудьте сохранить карту.');
+            });
+            foot.append(color, del);
+            card.append(ta, foot);
+            box.appendChild(card);
+        });
+    }
+
+    document.querySelectorAll('.res-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.res-tab').forEach(b => b.classList.toggle('active', b === btn));
+            document.getElementById('resSignupPane').hidden = btn.dataset.resTab !== 'signup';
+            document.getElementById('resMapPane').hidden = btn.dataset.resTab !== 'map';
+        });
+    });
+
+    document.getElementById('blockText').addEventListener('input', e => {
+        if (selectedIndex === null) return;
+        const key = String(selectedIndex);
+        state.blocks[key] = state.blocks[key] || {};
+        state.blocks[key].text = e.target.value.slice(0, 80);
+        renderMap();
+        setStatus('Не забудьте сохранить карту.');
+    });
+    document.getElementById('blockColor').addEventListener('input', e => {
+        if (selectedIndex === null) return;
+        const key = String(selectedIndex);
+        state.blocks[key] = state.blocks[key] || {};
+        state.blocks[key].color = e.target.value;
+        renderMap();
+        setStatus('Не забудьте сохранить карту.');
+    });
+    document.getElementById('removeIconBtn').addEventListener('click', () => {
+        if (selectedIndex === null) return;
+        const key = String(selectedIndex);
+        if (state.blocks[key]) state.blocks[key].icon = '';
+        renderMap(); syncPanel(); setStatus('Иконка убрана. Не забудьте сохранить.');
+    });
+    document.getElementById('clearBlockBtn').addEventListener('click', () => {
+        if (selectedIndex === null) return;
+        delete state.blocks[String(selectedIndex)];
+        renderMap(); syncPanel(); setStatus('Блок очищен. Не забудьте сохранить.');
+    });
+    document.getElementById('addNoteBtn').addEventListener('click', () => {
+        state.notes.push({id: 'n' + Date.now() + Math.random().toString(16).slice(2, 6), text: '', color: '#ff8c1a'});
+        renderNotes(); setStatus('Не забудьте сохранить карту.');
+    });
+    document.getElementById('resMapSave').addEventListener('click', async () => {
+        setStatus('Сохраняем…');
+        try {
+            const res = await fetch('/reservoir/map/save', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(state)
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.error || 'Ошибка сохранения');
+            setStatus('Карта сохранена.');
+        } catch (e) {
+            setStatus(e.message || 'Не удалось сохранить карту.', true);
+        }
+    });
+
+    const dateLabel = document.getElementById('gameDateLabel');
+    if (dateLabel) {
+        const d = new Date(dateLabel.textContent.trim() + 'T14:00:00');
+        if (!Number.isNaN(d.getTime())) {
+            dateLabel.textContent = d.toLocaleDateString('ru-RU', {weekday: 'long', day: 'numeric', month: 'long'}) + ', 14:00';
+        }
+    }
+
+    renderToolbar();
+    renderMap();
+    renderNotes();
+    syncPanel();
+})();
+</script>
+</body>
+</html>

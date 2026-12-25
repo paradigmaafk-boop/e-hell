@@ -2774,6 +2774,119 @@ def get_user_reservoir_history(user_id, limit=30):
 
 
 # ============================================================
+# РЕЗЕРВУАР: ЗАПИСЬ НА ИГРУ И КАРТА
+# ============================================================
+
+def reservoir_game_date(now=None):
+    """Дата ближайшего воскресенья. В понедельник до 01:00 список ещё не обнулён."""
+    now = now or datetime.now()
+    weekday = now.weekday()  # 0 — понедельник, 6 — воскресенье
+    if weekday == 0 and (now.hour, now.minute) < (1, 0):
+        return (now - timedelta(days=1)).strftime('%Y-%m-%d')
+    days_ahead = (6 - weekday) % 7
+    game = now + timedelta(days=days_ahead)
+    if weekday == 6 and (now.hour, now.minute) >= (14, 0):
+        game += timedelta(days=7)
+    return game.strftime('%Y-%m-%d')
+
+
+def clear_old_reservoir_signups(game_date):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("DELETE FROM reservoir_registrations WHERE week_key < %s", (game_date,))
+        conn.commit()
+        return True
+    except Exception as e:
+        print(f"clear_old_reservoir_signups error: {e}")
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
+
+def get_reservoir_signups(game_date):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT r.id, r.user_id, r.created_at, u.username, u.linked_nickname, u.squad_1
+        FROM reservoir_registrations r
+        JOIN users u ON u.id = r.user_id
+        WHERE r.week_key = %s
+        ORDER BY u.squad_1 DESC NULLS LAST, r.created_at ASC
+    """, (game_date,))
+    data = cursor.fetchall()
+    conn.close()
+    return data
+
+
+def has_reservoir_signup(game_date, user_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""SELECT id FROM reservoir_registrations
+                      WHERE week_key = %s AND user_id = %s""",
+                   (game_date, user_id))
+    row = cursor.fetchone()
+    conn.close()
+    return bool(row)
+
+
+def add_reservoir_signup(game_date, user_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    try:
+        cursor.execute("""INSERT INTO reservoir_registrations
+                          (week_key, user_id, preferred_session, created_at)
+                          VALUES (%s, %s, '14', %s)
+                          ON CONFLICT (week_key, user_id) DO NOTHING""",
+                       (game_date, user_id, now))
+        conn.commit()
+        return True
+    except Exception as e:
+        print(f"add_reservoir_signup error: {e}")
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
+
+def remove_reservoir_signup(game_date, user_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("""DELETE FROM reservoir_registrations
+                          WHERE week_key = %s AND user_id = %s""",
+                       (game_date, user_id))
+        conn.commit()
+        return True
+    except Exception as e:
+        print(f"remove_reservoir_signup error: {e}")
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
+
+def get_reservoir_map_data():
+    raw = get_setting('reservoir_map_data', '')
+    if raw:
+        try:
+            data = json.loads(raw)
+            if isinstance(data, dict):
+                data.setdefault('blocks', {})
+                data.setdefault('notes', [])
+                return data
+        except Exception as e:
+            print(f"reservoir map load skipped: {e}")
+    return {'blocks': {}, 'notes': []}
+
+
+def save_reservoir_map_data(data):
+    return set_setting('reservoir_map_data', json.dumps(data, ensure_ascii=False))
+
+
+# ============================================================
 # КАРТА ШТАТА
 # ============================================================
 

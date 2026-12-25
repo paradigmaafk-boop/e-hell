@@ -58,6 +58,9 @@ from database import (
     get_state_access_users, set_state_map_access, can_edit_state_map,
     can_view_state_map, get_state_access_lists, create_state_access_list,
     delete_state_access_list, get_linked_players,
+    reservoir_game_date, clear_old_reservoir_signups, get_reservoir_signups,
+    has_reservoir_signup, add_reservoir_signup, remove_reservoir_signup,
+    get_reservoir_map_data, save_reservoir_map_data,
     delete_state_map, delete_all_state_maps,
 )
 from werkzeug.utils import secure_filename
@@ -145,6 +148,7 @@ def inject_language_switcher(response):
         f'<script>window.__I18N__ = {payload};</script>'
         '<script src="/static/i18n.js?v=4" defer></script>'
         '<script src="/static/holiday.js?v=2" defer></script>'
+        '<script src="/static/nav_extra.js?v=1" defer></script>'
     )
     if '</head>' in html:
         html = html.replace('</head>', '<script>try{localStorage.removeItem("theme");}catch(e){}</script></head>', 1)
@@ -1245,16 +1249,81 @@ def cabinet_save_squads():
 
 
 # ============================================================
-# РЕЗЕРВУАР — РАЗДЕЛ УДАЛЁН
+# РЕЗЕРВУАР: ЗАПИСЬ НА ИГРУ И КАРТА
 # ============================================================
-# Страница убрана с сайта. Данные резервуара (таблицы reservoir_*),
-# заявки, состав и чёрные метки остаются в базе без изменений.
-# Старые ссылки и закладки мягко возвращают на главную.
 
 @app.route('/reservoir')
-@app.route('/reservoir/<path:subpath>')
-def reservoir_removed(subpath=None):
-    return redirect(url_for('index'), code=301)
+@login_required
+def reservoir():
+    user = get_user_by_id(session['user_id'])
+    if not user:
+        session.clear()
+        return redirect(url_for('login'))
+    linked_nickname = user[3] or ''
+    session['linked_nickname'] = linked_nickname
+    game_date = reservoir_game_date()
+    clear_old_reservoir_signups(game_date)
+    return render_template(
+        'reservoir.html',
+        game_date=game_date,
+        signups=get_reservoir_signups(game_date),
+        my_signup=has_reservoir_signup(game_date, session['user_id']),
+        is_linked=bool(linked_nickname),
+        linked_nickname=linked_nickname,
+        map_json=json.dumps(get_reservoir_map_data(), ensure_ascii=False),
+    )
+
+
+@app.route('/reservoir/signup', methods=['POST'])
+@linked_required
+def reservoir_signup():
+    game_date = reservoir_game_date()
+    add_reservoir_signup(game_date, session['user_id'])
+    flash('Заявка на игру сохранена.')
+    return redirect(url_for('reservoir'))
+
+
+@app.route('/reservoir/cancel', methods=['POST'])
+@linked_required
+def reservoir_cancel():
+    game_date = reservoir_game_date()
+    remove_reservoir_signup(game_date, session['user_id'])
+    flash('Заявка отменена.')
+    return redirect(url_for('reservoir'))
+
+
+@app.route('/reservoir/map/save', methods=['POST'])
+@linked_required
+def reservoir_map_save():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({'success': False, 'error': 'Некорректные данные карты.'}), 400
+    blocks = data.get('blocks')
+    notes = data.get('notes')
+    if not isinstance(blocks, dict) or not isinstance(notes, list):
+        return jsonify({'success': False, 'error': 'Некорректные данные карты.'}), 400
+    if len(notes) > 200:
+        return jsonify({'success': False, 'error': 'Слишком много заметок.'}), 400
+    clean_blocks = {}
+    for key, value in blocks.items():
+        if not str(key).isdigit() or not isinstance(value, dict):
+            continue
+        icon = str(value.get('icon') or '')[:40]
+        text = str(value.get('text') or '')[:80]
+        color = str(value.get('color') or '')[:20]
+        clean_blocks[str(key)] = {'icon': icon, 'text': text, 'color': color}
+    clean_notes = []
+    for note in notes[:200]:
+        if not isinstance(note, dict):
+            continue
+        clean_notes.append({
+            'id': str(note.get('id') or '')[:40],
+            'text': str(note.get('text') or '')[:500],
+            'color': str(note.get('color') or '')[:20],
+        })
+    if not save_reservoir_map_data({'blocks': clean_blocks, 'notes': clean_notes}):
+        return jsonify({'success': False, 'error': 'Не удалось сохранить карту.'}), 500
+    return jsonify({'success': True})
 
 
 # ============================================================
