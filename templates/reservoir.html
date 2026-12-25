@@ -354,10 +354,6 @@
                     <label for="blockText">Текст в блоке</label>
                     <input type="text" id="blockText" maxlength="80" placeholder="Например: наш союз">
                 </div>
-                <div class="field-row">
-                    <label for="blockColor">Цвет текстового поля</label>
-                    <input type="color" id="blockColor" value="#ff8c1a">
-                </div>
                 <button type="button" class="btn" id="removeIconBtn">Убрать иконку</button>
                 <button type="button" class="btn" id="clearBlockBtn">Очистить блок</button>
                 <p class="hint" id="blockHint">Выберите блок на карте. Иконку можно перетащить прямо на блок или выбрать её в панели и кликнуть по блоку.</p>
@@ -448,6 +444,7 @@
     const ICON_MAP = Object.fromEntries(ICONS.map(i => [i.key, i.name]));
     const ICON_KEYS = new Set(ICONS.map(i => i.key));
     const PASTELS = ['#c98f86', '#c7a27c', '#a8b89a', '#9fb7b5', '#a9a6c4', '#d1b48c', '#b3a3a8', '#9fb0c4'];
+    const MAP_BACKGROUND = '#edd9a8';
 
     function softenColor(hex, amount) {
         const clean = String(hex || '#c98f86').replace('#', '');
@@ -740,7 +737,7 @@
             }
             const labelColor = linkedTeam
                 ? softenColor(linkedTeam.color, 0.42)
-                : (block.color || '#ff8c1a');
+                : MAP_BACKGROUND;
             poly.addEventListener('click', () => selectBlock(index));
             poly.addEventListener('dragover', e => { e.preventDefault(); poly.classList.add('drop-hover'); });
             poly.addEventListener('dragleave', () => poly.classList.remove('drop-hover'));
@@ -884,19 +881,17 @@
     function syncPanel() {
         if (!window.RES_CAN_EDIT) return;
         const text = document.getElementById('blockText');
-        const color = document.getElementById('blockColor');
         const hint = document.getElementById('blockHint');
         if (selectedIndex === null) {
             text.value = ''; text.disabled = true;
-            color.value = '#ff8c1a'; color.disabled = true;
             hint.textContent = 'Выберите блок на карте.';
             return;
         }
         const block = state.blocks[String(selectedIndex)] || {};
-        text.disabled = false; color.disabled = false;
+        text.disabled = false;
         text.value = block.text || '';
-        color.value = block.color || '#ff8c1a';
-        hint.textContent = 'Блок №' + (selectedIndex + 1) + '. Иконка: ' + (ICON_MAP[block.icon] || 'нет');
+        hint.textContent = 'Блок №' + (selectedIndex + 1) + '. Иконка: ' + (ICON_MAP[block.icon] || 'нет')
+            + '. Подпись блока окрашивается в цвет команды, которая его захватывает.';
     }
 
     function setStatus(text, error) {
@@ -1309,14 +1304,6 @@
             renderMap();
             const team = state.notes.find(n => n.id === selectedTeamId);
             if (team) renderTargetOptions(team.target);
-            setStatus('Не забудьте сохранить карту.');
-        });
-        document.getElementById('blockColor').addEventListener('input', e => {
-            if (selectedIndex === null) return;
-            const key = String(selectedIndex);
-            state.blocks[key] = state.blocks[key] || {};
-            state.blocks[key].color = e.target.value;
-            renderMap();
             setStatus('Не забудьте сохранить карту.');
         });
         document.getElementById('removeIconBtn').addEventListener('click', () => {
