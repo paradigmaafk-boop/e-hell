@@ -51,13 +51,14 @@
         .res-table .power { color: #9ee6b3; font-variant-numeric: tabular-nums; }
 
         .map-editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1rem; align-items: start; }
-        .map-card { border: 1px solid var(--line); border-radius: 14px; background: #fff; padding: 0.45rem; }
-        .map-card svg { display: block; width: 100%; height: auto; max-height: 70vh; margin: auto; background: #fff; }
+        .map-card { border: 1px solid var(--line); border-radius: 14px; background: #edd9a8; padding: 0.45rem; }
+        .map-card svg { display: block; width: 100%; height: auto; max-height: 70vh; margin: auto; background: #edd9a8; }
         .res-poly { cursor: pointer; transition: fill 0.15s ease; }
         .res-poly.selected { stroke: #ff4500 !important; stroke-width: 3 !important; }
-        .res-poly.drop-hover { fill: rgba(255,140,0,0.25) !important; }
+        .res-poly.drop-hover { fill: rgba(255,140,0,0.45) !important; }
         .res-icon { pointer-events: none; user-select: none; }
         .res-label-text { pointer-events: none; font-family: 'Inter', sans-serif; font-weight: 700; }
+        .res-label-bg { pointer-events: none; }
 
         .map-toolbar {
             display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.55rem; margin-bottom: 0.7rem;
@@ -360,7 +361,7 @@
             const poly = document.createElementNS(svgNS, 'polygon');
             poly.setAttribute('points', points.split(',').join(' '));
             poly.setAttribute('class', 'res-poly' + (selectedIndex === index ? ' selected' : ''));
-            poly.setAttribute('fill', '#ffffff');
+            poly.setAttribute('fill', '#f8ecc9');
             poly.setAttribute('stroke', 'url(#fireStroke)');
             poly.setAttribute('stroke-width', '2');
             poly.addEventListener('click', () => selectBlock(index));
@@ -374,40 +375,77 @@
             g.appendChild(poly);
 
             const iconKey = block.icon || '';
-            if (ICON_MAP[iconKey]) {
+            const hasIcon = !!ICON_MAP[iconKey];
+            const hasText = !!block.text;
+            const safeW = Math.max(18, box.w * 0.88);
+            const safeH = Math.max(16, box.h * 0.86);
+
+            if (hasIcon) {
+                let iconSize = Math.min(30, safeW / 1.15, safeH * (hasText ? 0.42 : 0.6));
+                iconSize = Math.max(9, iconSize);
+                const iconY = hasText ? box.cy - safeH * 0.19 : box.cy;
                 const iconText = document.createElementNS(svgNS, 'text');
                 iconText.setAttribute('class', 'res-icon');
                 iconText.setAttribute('x', box.cx);
-                iconText.setAttribute('y', box.cy - Math.min(38, box.h * 0.1));
+                iconText.setAttribute('y', iconY);
                 iconText.setAttribute('text-anchor', 'middle');
-                iconText.setAttribute('font-size', Math.max(16, Math.min(34, Math.min(box.w, box.h) / 2.3)));
+                iconText.setAttribute('dominant-baseline', 'central');
+                iconText.setAttribute('font-size', iconSize);
                 iconText.textContent = ICON_MAP[iconKey];
                 g.appendChild(iconText);
             }
 
-            if (block.text) {
-                const fontSize = Math.max(9, Math.min(15, Math.min(box.w, box.h) / 4.6));
-                const width = Math.max(30, Math.min(box.w - 8, block.text.length * fontSize * 0.62 + 12));
-                const height = fontSize + 8;
-                const x = box.cx - width / 2;
-                const y = box.cy + Math.min(28, box.h * 0.18);
+            if (hasText) {
+                const maxW = Math.max(16, safeW - 6);
+                const availH = Math.max(12, safeH * (hasIcon ? 0.42 : 0.62));
+                let fontSize = Math.min(14, availH / 2.1, maxW / (Math.min(block.text.length, 16) * 0.6));
+                fontSize = Math.max(6, fontSize);
+                const perLine = Math.max(3, Math.floor(maxW / (fontSize * 0.6)));
+                const lines = [];
+                let rest = block.text;
+                while (rest && lines.length < 2) {
+                    if (rest.length <= perLine) { lines.push(rest); rest = ''; break; }
+                    let cut = rest.slice(0, perLine);
+                    const space = cut.lastIndexOf(' ');
+                    if (space > perLine * 0.5) cut = cut.slice(0, space);
+                    lines.push(cut);
+                    rest = rest.slice(cut.length).trim();
+                }
+                if (rest) lines[lines.length - 1] = lines[lines.length - 1].replace(/.$/, '…');
+                const lineH = fontSize * 1.14;
+                const totalH = lines.length * lineH + 6;
+                let textCenterY = hasIcon ? box.cy + safeH * 0.22 : box.cy;
+                textCenterY = Math.max(box.cy - safeH / 2 + totalH / 2 + 1,
+                                       Math.min(box.cy + safeH / 2 - totalH / 2 - 1, textCenterY));
+                const bgWidth = Math.min(maxW, Math.max(...lines.map(l => l.length)) * fontSize * 0.6 + 10);
                 const rect = document.createElementNS(svgNS, 'rect');
-                rect.setAttribute('x', x);
-                rect.setAttribute('y', y - height / 2);
-                rect.setAttribute('width', width);
-                rect.setAttribute('height', height);
+                rect.setAttribute('x', box.cx - bgWidth / 2);
+                rect.setAttribute('y', textCenterY - totalH / 2);
+                rect.setAttribute('width', bgWidth);
+                rect.setAttribute('height', totalH);
                 rect.setAttribute('rx', 4);
                 rect.setAttribute('fill', block.color || '#ff8c1a');
-                rect.setAttribute('stroke', 'rgba(0,0,0,0.35)');
-                rect.setAttribute('class', 'res-label-text');
+                rect.setAttribute('stroke', 'rgba(60,35,10,0.35)');
+                rect.setAttribute('class', 'res-label-bg');
                 const text = document.createElementNS(svgNS, 'text');
                 text.setAttribute('class', 'res-label-text');
                 text.setAttribute('x', box.cx);
-                text.setAttribute('y', y + fontSize * 0.34);
+                text.setAttribute('y', textCenterY - totalH / 2 + 3 + fontSize * 0.82);
                 text.setAttribute('text-anchor', 'middle');
                 text.setAttribute('font-size', fontSize);
                 text.setAttribute('fill', textColor(block.color || '#ff8c1a'));
-                text.textContent = block.text;
+                lines.forEach((line, i) => {
+                    const tspan = document.createElementNS(svgNS, 'tspan');
+                    tspan.setAttribute('x', box.cx);
+                    if (i > 0) tspan.setAttribute('dy', lineH);
+                    const natural = line.length * fontSize * 0.6;
+                    if (natural > maxW) {
+                        tspan.setAttribute('textLength', maxW);
+                        tspan.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+                    }
+                    tspan.textContent = line;
+                    text.appendChild(tspan);
+                });
                 g.append(rect, text);
             }
             svg.appendChild(g);
