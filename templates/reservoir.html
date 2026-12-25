@@ -834,7 +834,9 @@
                     e.stopPropagation();
                     selectedTeamId = note.id;
                     selectedIndex = null;
-                    renderMap(); syncPanel(); syncTeamPanel();
+                    svg.querySelectorAll('.team-note').forEach(el =>
+                        el.classList.toggle('selected', el.dataset.teamId === note.id));
+                    syncPanel(); syncTeamPanel();
                 });
                 g.addEventListener('pointerdown', e => {
                     if (e.button !== 0) return;
@@ -844,8 +846,9 @@
                     teamDrag = {id: note.id, dx: p.x - note.x, dy: p.y - note.y};
                     g.classList.add('dragging');
                     selectedIndex = null;
-                    renderMap();
-                    syncTeamPanel();
+                    svg.querySelectorAll('.team-note').forEach(el =>
+                        el.classList.toggle('selected', el.dataset.teamId === note.id));
+                    syncPanel(); syncTeamPanel();
                     e.preventDefault();
                 });
             }
@@ -878,7 +881,10 @@
             if (types.includes('application/x-res-team')) e.preventDefault();
         });
         svg.addEventListener('drop', e => {
-            const color = e.dataTransfer.getData('application/x-res-team');
+            let color = e.dataTransfer.getData('application/x-res-team');
+            if (!color && e.dataTransfer.getData('text/plain') === 'team') {
+                color = (document.getElementById('newTeamColor') || {}).value || '#ff8c1a';
+            }
             if (!color) return;
             e.preventDefault();
             const p = pointInSvg(e);
@@ -895,12 +901,23 @@
         });
     }
 
+    function showResTab(tab) {
+        document.querySelectorAll('.res-tab').forEach(b => b.classList.toggle('active', b.dataset.resTab === tab));
+        document.getElementById('resSignupPane').hidden = tab !== 'signup';
+        document.getElementById('resMapPane').hidden = tab !== 'map';
+        if (tab === 'map') {
+            // Карта отрисовывается только когда она видима: иначе SVG не может
+            // правильно измерить подписи и иконки, и они получаются крошечными.
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                renderMap();
+                syncPanel();
+                syncTeamPanel();
+            }));
+        }
+    }
+
     document.querySelectorAll('.res-tab').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.res-tab').forEach(b => b.classList.toggle('active', b === btn));
-            document.getElementById('resSignupPane').hidden = btn.dataset.resTab !== 'signup';
-            document.getElementById('resMapPane').hidden = btn.dataset.resTab !== 'map';
-        });
+        btn.addEventListener('click', () => showResTab(btn.dataset.resTab));
     });
 
     if (window.RES_CAN_EDIT) {
@@ -984,9 +1001,12 @@
     }
 
     if (window.RES_CAN_EDIT) renderToolbar();
-    renderMap();
-    syncPanel();
-    syncTeamPanel();
+    const initialTab = new URLSearchParams(window.location.search).get('tab');
+    if (initialTab === 'map') {
+        showResTab('map');
+    } else {
+        showResTab('signup');
+    }
 })();
 </script>
 </body>
