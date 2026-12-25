@@ -1,4 +1,3 @@
-/* deploy-check c02314e */
 (function () {
     'use strict';
     const path = window.location.pathname;

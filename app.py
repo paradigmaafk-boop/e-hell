@@ -95,6 +95,10 @@ def compress_response(response):
     if request.path.startswith('/static/') and response.status_code == 200:
         response.headers['Cache-Control'] = 'public, max-age=3600'
         response.headers.pop('Expires', None)
+    if response.mimetype == 'text/html' and response.status_code == 200:
+        response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+        response.headers['Pragma'] = 'no-cache'
+        response.headers['Expires'] = '0'
     if request.method == 'HEAD' or response.direct_passthrough:
         return response
     if response.status_code < 200 or response.status_code >= 300:
