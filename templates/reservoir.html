@@ -173,21 +173,18 @@
         .map-status { color: #9ee6b3; font-size: 0.78rem; }
         .map-status.error { color: #ff9a87; }
 
-        /* Жидкое стекло — прозрачное и «мокрое» */
+        /* Жидкое стекло — прозрачное и бесцветное */
         .map-card, .map-toolbar, .side-panel, .team-list-row, .map-legend-chip, .res-tabs {
             position: relative;
             overflow: hidden;
-            background:
-                linear-gradient(150deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0.07) 24%, rgba(255,255,255,0.015) 55%, rgba(255,255,255,0.09) 100%),
-                rgba(20,10,3,0.12);
-            border: 1px solid rgba(255,255,255,0.34);
+            background: rgba(255,255,255,0.035);
+            border: 1px solid rgba(255,255,255,0.22);
             box-shadow:
-                0 10px 26px rgba(18,8,0,0.16),
-                inset 0 1px 0 rgba(255,255,255,0.72),
-                inset 0 -1px 0 rgba(255,255,255,0.14),
-                inset 1px 0 0 rgba(255,255,255,0.24);
-            backdrop-filter: blur(7px) saturate(1.45) brightness(1.08);
-            -webkit-backdrop-filter: blur(7px) saturate(1.45) brightness(1.08);
+                0 10px 24px rgba(10,4,0,0.12),
+                inset 0 1px 0 rgba(255,255,255,0.3),
+                inset 0 -1px 0 rgba(255,255,255,0.06);
+            backdrop-filter: blur(6px) saturate(1.05);
+            -webkit-backdrop-filter: blur(6px) saturate(1.05);
         }
         .map-card::after, .map-toolbar::after, .side-panel::after, .res-tabs::after {
             content: "";
@@ -197,39 +194,29 @@
             pointer-events: none;
             background:
                 linear-gradient(112deg,
-                    rgba(255,255,255,0.55) 0%,
-                    rgba(255,255,255,0.16) 14%,
-                    rgba(255,255,255,0.02) 30%,
-                    rgba(255,255,255,0.0) 58%,
-                    rgba(255,255,255,0.20) 100%);
-            opacity: 0.75;
-            mix-blend-mode: screen;
+                    rgba(255,255,255,0.22) 0%,
+                    rgba(255,255,255,0.06) 12%,
+                    rgba(255,255,255,0.0) 32%,
+                    rgba(255,255,255,0.0) 68%,
+                    rgba(255,255,255,0.1) 100%);
+            opacity: 0.3;
         }
-        .map-card {
-            background:
-                linear-gradient(140deg, rgba(255,255,255,0.14), rgba(255,255,255,0.02) 52%),
-                rgba(237,217,168,0.12);
-            border-color: rgba(255,255,255,0.5);
-        }
-        .map-toolbar { border-color: rgba(255,255,255,0.3); }
+        .map-card { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.3); }
+        .map-toolbar { border-color: rgba(255,255,255,0.2); }
         .icon-btn {
-            background:
-                linear-gradient(155deg, rgba(255,255,255,0.28), rgba(255,255,255,0.05) 46%, rgba(255,255,255,0.12)),
-                rgba(20,10,3,0.14);
-            border-color: rgba(255,255,255,0.34);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.55);
+            background: rgba(255,255,255,0.06);
+            border-color: rgba(255,255,255,0.24);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.32);
         }
-        .side-panel { border-color: rgba(255,255,255,0.32); }
-        .res-tab { border-color: rgba(255,255,255,0.2); background: rgba(20,10,3,0.1); }
+        .side-panel { border-color: rgba(255,255,255,0.22); }
+        .res-tab { border-color: rgba(255,255,255,0.14); background: rgba(255,255,255,0.035); }
         .res-tab.active {
-            background:
-                linear-gradient(145deg, rgba(255,255,255,0.34), rgba(255,255,255,0.08)),
-                rgba(255,69,0,0.16);
-            border-color: rgba(255,255,255,0.46);
+            background: rgba(255,69,0,0.14), rgba(255,255,255,0.06);
+            border-color: rgba(255,255,255,0.34);
         }
-        .map-legend-chip { color: #f7ead0; background: rgba(20,10,3,0.12); }
-        .team-list-row { border-color: rgba(255,255,255,0.26); background: rgba(20,10,3,0.12); }
-        .team-list-row.active { border-color: rgba(255,255,255,0.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.32); }
+        .map-legend-chip { color: #f7ead0; background: rgba(255,255,255,0.04); }
+        .team-list-row { border-color: rgba(255,255,255,0.18); background: rgba(255,255,255,0.04); }
+        .team-list-row.active { border-color: rgba(255,255,255,0.42); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.22); }
         @media (prefers-reduced-transparency: reduce) {
             .map-card, .map-toolbar, .side-panel, .team-list-row, .map-legend-chip, .res-tabs {
                 backdrop-filter: none; -webkit-backdrop-filter: none;
@@ -805,11 +792,11 @@
                 <path d="M40 0H0V40" fill="none" stroke="#b99a63" stroke-width="0.6" opacity="0.28"/>
             </pattern>
             <linearGradient id="resGlassSheen" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.62"/>
-                <stop offset="8%" stop-color="#ffffff" stop-opacity="0.18"/>
-                <stop offset="22%" stop-color="#ffffff" stop-opacity="0.03"/>
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.3"/>
+                <stop offset="8%" stop-color="#ffffff" stop-opacity="0.08"/>
+                <stop offset="22%" stop-color="#ffffff" stop-opacity="0.01"/>
                 <stop offset="55%" stop-color="#ffffff" stop-opacity="0.0"/>
-                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.26"/>
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.12"/>
             </linearGradient>
             <radialGradient id="resGlassGlow" cx="30%" cy="18%" r="60%">
                 <stop offset="0%" stop-color="#ffffff" stop-opacity="0.42"/>
@@ -860,9 +847,8 @@
         const titlePlate = document.createElementNS(svgNS, 'g');
         titlePlate.setAttribute('pointer-events', 'none');
         titlePlate.innerHTML = `
-            <rect x="18" y="14" width="214" height="46" rx="9" fill="rgba(255,249,235,0.9)" stroke="#8a5a33" stroke-width="1.4"/>
-            <text x="30" y="35" font-family="Forum, Georgia, serif" font-size="17" fill="#5c3a1c">Карта резервуара</text>
-            <text x="30" y="51" font-family="Inter, sans-serif" font-size="10.5" fill="#87653f">S5 · схема захвата объектов</text>
+            <rect x="18" y="14" width="222" height="46" rx="9" fill="rgba(255,252,244,0.9)" stroke="#8a5a33" stroke-width="1.4"/>
+            <text x="129" y="43" text-anchor="middle" font-family="Forum, Georgia, serif" font-size="19" fill="#5c3a1c">Рейд на Резервуар</text>
         `;
         svg.appendChild(titlePlate);
 
@@ -879,14 +865,14 @@
         const glassLayer = document.createElementNS(svgNS, 'g');
         glassLayer.setAttribute('pointer-events', 'none');
         glassLayer.setAttribute('class', 'res-glass');
-        glassLayer.setAttribute('style', 'mix-blend-mode: screen;');
+        glassLayer.setAttribute('style', 'mix-blend-mode: normal;');
         glassLayer.innerHTML = `
-            <rect x="3" y="3" width="794" height="538" rx="12" fill="url(#resGlassSheen)" opacity="0.12"/>
-            <ellipse cx="215" cy="118" rx="220" ry="88" fill="url(#resGlassGlow)" opacity="0.38"/>
-            <ellipse cx="188" cy="96" rx="128" ry="16" fill="#ffffff" opacity="0.34" transform="rotate(-14 188 96)"/>
-            <ellipse cx="282" cy="132" rx="74" ry="8" fill="#ffffff" opacity="0.26" transform="rotate(-14 282 132)"/>
-            <ellipse cx="596" cy="424" rx="180" ry="86" fill="url(#resGlassGlow)" opacity="0.22"/>
-            <rect x="6" y="6" width="788" height="532" rx="10" fill="none" stroke="#ffffff" stroke-opacity="0.38" stroke-width="1.3"/>
+            <rect x="3" y="3" width="794" height="538" rx="12" fill="url(#resGlassSheen)" opacity="0.05"/>
+            <ellipse cx="215" cy="118" rx="220" ry="88" fill="url(#resGlassGlow)" opacity="0.18"/>
+            <ellipse cx="188" cy="96" rx="128" ry="14" fill="#ffffff" opacity="0.14" transform="rotate(-14 188 96)"/>
+            <ellipse cx="282" cy="132" rx="74" ry="7" fill="#ffffff" opacity="0.09" transform="rotate(-14 282 132)"/>
+            <ellipse cx="596" cy="424" rx="180" ry="86" fill="url(#resGlassGlow)" opacity="0.1"/>
+            <rect x="6" y="6" width="788" height="532" rx="10" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.1"/>
         `;
         svg.appendChild(glassLayer);
 
@@ -1135,7 +1121,7 @@
             const target = document.createElement('span');
             target.className = 'target';
             target.textContent = note.target === '' || note.target == null
-                ? '— объект не выбран' : ('→ ' + blockDisplayName(Number(note.target)));
+                ? '— объект не выбран' : ('— ' + blockObjectName(Number(note.target)));
             chip.append(dot, name, target);
             if (window.RES_CAN_EDIT) {
                 chip.style.cursor = 'pointer';
@@ -1143,6 +1129,11 @@
             }
             box.appendChild(chip);
         });
+    }
+
+    function blockObjectName(index) {
+        const block = state.blocks[String(index)] || {};
+        return block.text || ('Блок ' + (index + 1));
     }
 
     function blockDisplayName(index) {
@@ -1188,7 +1179,7 @@
             const target = document.createElement('span');
             target.className = 'team-list-target';
             target.textContent = note.target === '' || note.target == null
-                ? 'объект не выбран' : ('→ ' + blockDisplayName(Number(note.target)));
+                ? 'объект не выбран' : blockObjectName(Number(note.target));
             textWrap.appendChild(target);
             const del = document.createElement('button');
             del.type = 'button'; del.className = 'team-list-del'; del.textContent = '✕';
@@ -1319,7 +1310,7 @@
             note.h = Math.max(50, Math.min(320, Number(note.h) || 70));
 
             const targetName = note.target === '' || note.target == null
-                ? '' : blockDisplayName(Number(note.target));
+                ? '' : blockObjectName(Number(note.target));
             const teamColor = softenColor(note.color, 0.45);
             const headerH = targetName ? 38 : 22;
             const lineH = 14;
