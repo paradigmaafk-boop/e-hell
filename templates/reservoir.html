@@ -51,6 +51,7 @@
         .res-table .power { color: #9ee6b3; font-variant-numeric: tabular-nums; }
 
         .map-editor-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1rem; align-items: start; }
+        .map-editor-grid.view-only { grid-template-columns: minmax(0, 1fr); }
         .map-card { border: 1px solid var(--line); border-radius: 14px; background: #edd9a8; padding: 0.45rem; }
         .map-card svg { display: block; width: 100%; height: auto; max-height: 70vh; margin: auto; background: #edd9a8; }
         .res-poly { cursor: pointer; transition: fill 0.15s ease; }
@@ -59,6 +60,11 @@
         .res-icon { pointer-events: none; user-select: none; }
         .res-label-text { pointer-events: none; font-family: 'Inter', sans-serif; font-weight: 700; }
         .res-label-bg { pointer-events: none; }
+        .team-note { cursor: grab; }
+        .team-note.dragging { cursor: grabbing; }
+        .team-note.selected .team-note-bg { stroke: #ff4500; stroke-width: 3; }
+        .team-note-title { font-family: 'Inter', sans-serif; font-weight: 800; pointer-events: none; }
+        .team-note-text { font-family: 'Inter', sans-serif; pointer-events: none; }
 
         .map-toolbar {
             display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.55rem; margin-bottom: 0.7rem;
@@ -71,7 +77,8 @@
             cursor: grab; text-align: center; line-height: 1.2;
         }
         .icon-btn:hover, .icon-btn.active { border-color: var(--accent); color: var(--accent-warm); background: rgba(255,69,0,0.12); }
-        .icon-btn .icon-emoji { font-size: 1.35rem; line-height: 1; }
+        .icon-btn .icon-svg { width: 26px; height: 26px; color: #ffcf7a; }
+        .icon-btn .icon-svg use { color: inherit; }
 
         .side-panel {
             border: 1px solid var(--line); border-radius: 12px; padding: 0.85rem;
@@ -112,6 +119,47 @@
     </style>
 </head>
 <body>
+
+<svg id="res-icon-defs" width="0" height="0" style="position:absolute;" aria-hidden="true">
+    <defs>
+        <symbol id="res-icon-barrel" viewBox="0 0 24 24">
+            <path d="M7 3.5h10l1 2.5v12l-1 2.5H7l-1-2.5V6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M6.3 8.2h11.4M6.3 15.8h11.4" fill="none" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M12 10.2c-1.3 1.5-2 2.4-2 3.3a2 2 0 0 0 4 0c0-.9-.7-1.8-2-3.3z" fill="currentColor"/>
+        </symbol>
+        <symbol id="res-icon-castle" viewBox="0 0 24 24">
+            <path d="M4 20.5V8.2l3-2V4h3v2.2h4V4h3v2.2l3 2v12.3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M10 20.5v-5.2h4v5.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M7 9.6h10" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        </symbol>
+        <symbol id="res-icon-helipad" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M9 7.8v8.4M15 7.8v8.4M9 12h6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="res-icon-power" viewBox="0 0 24 24">
+            <path d="M13.3 2.5 5.2 13h4.9l-1.2 8.5L19 10h-5.2z" fill="currentColor"/>
+            <path d="M3.5 16.5h2M18.5 16.5h2M12 21.5v1.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="res-icon-military" viewBox="0 0 24 24">
+            <path d="M12 2.5 20 5.6v6c0 5-3.3 8.4-8 10.9-4.7-2.5-8-5.9-8-10.9v-6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="m12 7.6 1.35 2.75 3.05.45-2.2 2.15.52 3.05L12 14.55l-2.72 1.45.52-3.05-2.2-2.15 3.05-.45z" fill="currentColor"/>
+        </symbol>
+        <symbol id="res-icon-science" viewBox="0 0 24 24">
+            <path d="M9.2 3h5.6M10.6 3v6.3l-5 9.2a1.8 1.8 0 0 0 1.6 2.7h9.6a1.8 1.8 0 0 0 1.6-2.7l-5-9.2V3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M7.2 16.2h9.6" fill="none" stroke="currentColor" stroke-width="1.7"/>
+            <circle cx="10.4" cy="18.2" r="0.9" fill="currentColor"/>
+            <circle cx="13.8" cy="19" r="0.7" fill="currentColor"/>
+        </symbol>
+        <symbol id="res-icon-water" viewBox="0 0 24 24">
+            <path d="M12 2.8c-3 4.1-4.8 6.6-4.8 8.9a4.8 4.8 0 0 0 9.6 0c0-2.3-1.8-4.8-4.8-8.9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M8.5 21.2v-3.4M12 21.2v-3.4M15.5 21.2v-3.4M6.8 21.2h10.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="res-icon-treatment" viewBox="0 0 24 24">
+            <path d="M3.5 4.5h17l-6 7.2v7.1l-5-2.6v-4.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M12.6 6.5c-1 1.3-1.5 2.1-1.5 2.9a1.5 1.5 0 0 0 3 0c0-.8-.5-1.6-1.5-2.9z" fill="currentColor"/>
+        </symbol>
+    </defs>
+</svg>
 
 <svg width="0" height="0" style="position:absolute;" aria-hidden="true">
     <defs>
@@ -228,24 +276,24 @@
     </section>
 
     <section class="res-pane" id="resMapPane" hidden>
+        {% if is_admin %}
         <div class="map-toolbar" id="iconToolbar"></div>
-        <div class="map-editor-grid">
+        {% endif %}
+        <div class="map-editor-grid{% if not is_admin %} view-only{% endif %}">
             <div>
                 <div class="map-card">
                     <svg id="resMapSvg" viewBox="0 0 800 544" preserveAspectRatio="xMidYMid meet"></svg>
                 </div>
+                {% if is_admin %}
                 <div class="map-save-row">
                     <button type="button" class="btn btn-primary" id="resMapSave">Сохранить карту</button>
+                    <button type="button" class="btn" id="addTeamBtn">Добавить команду</button>
                     <span class="map-status" id="resMapStatus"></span>
                 </div>
-
-                <div class="notes-head">
-                    <h3>Заметки вне карты</h3>
-                    <button type="button" class="btn" id="addNoteBtn">Добавить заметку</button>
-                </div>
-                <div class="notes-list" id="notesList"></div>
+                {% endif %}
             </div>
 
+            {% if is_admin %}
             <div class="side-panel">
                 <h3>Блок карты</h3>
                 <div class="field-row">
@@ -259,13 +307,31 @@
                 <button type="button" class="btn" id="removeIconBtn">Убрать иконку</button>
                 <button type="button" class="btn" id="clearBlockBtn">Очистить блок</button>
                 <p class="hint" id="blockHint">Выберите блок на карте. Иконку можно перетащить прямо на блок или выбрать её в панели и кликнуть по блоку.</p>
+
+                <h3 style="margin-top:1rem;">Команда</h3>
+                <div class="field-row">
+                    <label for="teamTitle">Название команды</label>
+                    <input type="text" id="teamTitle" maxlength="40" placeholder="Команда 1">
+                </div>
+                <div class="field-row">
+                    <label for="teamText">Текст команды</label>
+                    <textarea id="teamText" maxlength="300" rows="4" placeholder="Кто куда идёт и что делает"></textarea>
+                </div>
+                <div class="field-row">
+                    <label for="teamColor">Цвет команды</label>
+                    <input type="color" id="teamColor" value="#ff8c1a">
+                </div>
+                <button type="button" class="btn" id="removeTeamBtn">Удалить команду</button>
+                <p class="hint" id="teamHint">Выберите команду на карте или добавьте новую. Команды можно перетаскивать по карте.</p>
             </div>
+            {% endif %}
         </div>
     </section>
 </div>
 
 <script>
     window.RES_MAP_DATA = {{ map_json|safe }};
+    window.RES_CAN_EDIT = {{ is_admin|tojson }};
 </script>
 <script>
 (function () {
@@ -289,16 +355,17 @@
         "463,114,443,162,380,113,351,131,312,92,388,79,443,88"
     ];
     const ICONS = [
-        {key: 'barrel', emoji: '🛢️', name: 'Бочка с водой'},
-        {key: 'castle', emoji: '🏰', name: 'Центральный замок'},
-        {key: 'helipad', emoji: '🚁', name: 'Вертолётная площадка'},
-        {key: 'power', emoji: '⚡', name: 'Электростанция'},
-        {key: 'military', emoji: '🎖️', name: 'Военная база'},
-        {key: 'science', emoji: '🔬', name: 'Научная база'},
-        {key: 'water', emoji: '💧', name: 'Водяной завод'},
-        {key: 'treatment', emoji: '🧪', name: 'Водоочистительный центр'}
+        {key: 'barrel', name: 'Бочка с водой'},
+        {key: 'castle', name: 'Центральный замок'},
+        {key: 'helipad', name: 'Вертолётная площадка'},
+        {key: 'power', name: 'Электростанция'},
+        {key: 'military', name: 'Военная база'},
+        {key: 'science', name: 'Научная база'},
+        {key: 'water', name: 'Водяной завод'},
+        {key: 'treatment', name: 'Водоочистительный центр'}
     ];
-    const ICON_MAP = Object.fromEntries(ICONS.map(i => [i.key, i.emoji]));
+    const ICON_MAP = Object.fromEntries(ICONS.map(i => [i.key, i.name]));
+    const ICON_KEYS = new Set(ICONS.map(i => i.key));
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = document.getElementById('resMapSvg');
     const saved = window.RES_MAP_DATA || {blocks: {}, notes: []};
@@ -335,7 +402,7 @@
             btn.className = 'icon-btn' + (pendingIcon === icon.key ? ' active' : '');
             btn.draggable = true;
             btn.dataset.icon = icon.key;
-            btn.innerHTML = '<span class="icon-emoji">' + icon.emoji + '</span><span>' + icon.name + '</span>';
+            btn.innerHTML = '<svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#res-icon-' + icon.key + '"></use></svg><span>' + icon.name + '</span>';
             btn.addEventListener('dragstart', e => {
                 e.dataTransfer.setData('text/plain', icon.key);
                 e.dataTransfer.effectAllowed = 'copy';
@@ -370,29 +437,30 @@
             poly.addEventListener('drop', e => {
                 e.preventDefault(); poly.classList.remove('drop-hover');
                 const icon = e.dataTransfer.getData('text/plain');
-                if (ICON_MAP[icon]) setBlockIcon(index, icon);
+                if (ICON_KEYS.has(icon)) setBlockIcon(index, icon);
             });
             g.appendChild(poly);
 
             const iconKey = block.icon || '';
-            const hasIcon = !!ICON_MAP[iconKey];
+            const hasIcon = ICON_KEYS.has(iconKey);
             const hasText = !!block.text;
             const safeW = Math.max(18, box.w * 0.88);
             const safeH = Math.max(16, box.h * 0.86);
 
             if (hasIcon) {
-                let iconSize = Math.min(30, safeW / 1.15, safeH * (hasText ? 0.42 : 0.6));
-                iconSize = Math.max(9, iconSize);
+                let iconSize = Math.min(34, safeW * 0.72, safeH * (hasText ? 0.42 : 0.6));
+                iconSize = Math.max(12, iconSize);
                 const iconY = hasText ? box.cy - safeH * 0.19 : box.cy;
-                const iconText = document.createElementNS(svgNS, 'text');
-                iconText.setAttribute('class', 'res-icon');
-                iconText.setAttribute('x', box.cx);
-                iconText.setAttribute('y', iconY);
-                iconText.setAttribute('text-anchor', 'middle');
-                iconText.setAttribute('dominant-baseline', 'central');
-                iconText.setAttribute('font-size', iconSize);
-                iconText.textContent = ICON_MAP[iconKey];
-                g.appendChild(iconText);
+                const iconUse = document.createElementNS(svgNS, 'use');
+                iconUse.setAttribute('class', 'res-icon');
+                iconUse.setAttribute('href', '#res-icon-' + iconKey);
+                iconUse.setAttribute('x', box.cx - iconSize / 2);
+                iconUse.setAttribute('y', iconY - iconSize / 2);
+                iconUse.setAttribute('width', iconSize);
+                iconUse.setAttribute('height', iconSize);
+                iconUse.setAttribute('color', '#9a3412');
+                iconUse.style.color = '#9a3412';
+                g.appendChild(iconUse);
             }
 
             if (hasText) {
@@ -450,10 +518,12 @@
             }
             svg.appendChild(g);
         });
+        renderTeamNotes();
     }
 
     function selectBlock(index) {
         selectedIndex = index;
+        selectedTeamId = null;
         if (pendingIcon) {
             setBlockIcon(index, pendingIcon);
             pendingIcon = null;
@@ -474,6 +544,7 @@
     }
 
     function syncPanel() {
+        if (!window.RES_CAN_EDIT) return;
         const text = document.getElementById('blockText');
         const color = document.getElementById('blockColor');
         const hint = document.getElementById('blockHint');
@@ -496,32 +567,151 @@
         el.classList.toggle('error', !!error);
     }
 
-    function renderNotes() {
-        const box = document.getElementById('notesList');
-        box.innerHTML = '';
-        state.notes.forEach(note => {
-            const card = document.createElement('div');
-            card.className = 'note-card';
-            const ta = document.createElement('textarea');
-            ta.maxLength = 500;
-            ta.placeholder = 'Текст заметки';
-            ta.value = note.text || '';
-            ta.addEventListener('input', () => { note.text = ta.value; setStatus('Не забудьте сохранить карту.'); });
-            const foot = document.createElement('div');
-            foot.className = 'note-card-foot';
-            const color = document.createElement('input');
-            color.type = 'color';
-            color.value = note.color || '#ff8c1a';
-            color.addEventListener('input', () => { note.color = color.value; });
-            const del = document.createElement('button');
-            del.type = 'button'; del.className = 'btn'; del.textContent = 'Удалить';
-            del.addEventListener('click', () => {
-                state.notes = state.notes.filter(n => n.id !== note.id);
-                renderNotes(); setStatus('Не забудьте сохранить карту.');
+    let selectedTeamId = null;
+    let teamDrag = null;
+
+    function pointInSvg(event) {
+        const pt = svg.createSVGPoint();
+        pt.x = event.clientX;
+        pt.y = event.clientY;
+        const matrix = svg.getScreenCTM();
+        return matrix ? pt.matrixTransform(matrix.inverse()) : {x: 0, y: 0};
+    }
+
+    function wrapTeamText(text, maxChars) {
+        const words = String(text || '').split(/\s+/).filter(Boolean);
+        const lines = [];
+        let line = '';
+        words.forEach(word => {
+            const candidate = line ? line + ' ' + word : word;
+            if (candidate.length <= maxChars) {
+                line = candidate;
+            } else {
+                if (line) lines.push(line);
+                line = word.length > maxChars ? word.slice(0, maxChars - 1) + '…' : word;
+            }
+        });
+        if (line) lines.push(line);
+        if (lines.length > 5) {
+            lines.length = 5;
+            lines[4] = lines[4].slice(0, Math.max(1, maxChars - 1)) + '…';
+        }
+        return lines.length ? lines : [''];
+    }
+
+    function syncTeamPanel() {
+        if (!window.RES_CAN_EDIT) return;
+        const title = document.getElementById('teamTitle');
+        const text = document.getElementById('teamText');
+        const color = document.getElementById('teamColor');
+        const hint = document.getElementById('teamHint');
+        const note = state.notes.find(n => n.id === selectedTeamId);
+        if (!note) {
+            title.value = ''; text.value = ''; color.value = '#ff8c1a';
+            hint.textContent = 'Выберите команду на карте или добавьте новую.';
+            return;
+        }
+        title.value = note.title || '';
+        text.value = note.text || '';
+        color.value = note.color || '#ff8c1a';
+        hint.textContent = 'Команда «' + (note.title || '') + '». Перетаскивайте её по карте.';
+    }
+
+    function renderTeamNotes() {
+        state.notes.forEach((note, i) => {
+            if (typeof note.x !== 'number' || Number.isNaN(note.x)) note.x = 40 + (i % 4) * 150;
+            if (typeof note.y !== 'number' || Number.isNaN(note.y)) note.y = 30 + Math.floor(i / 4) * 90;
+            if (!note.title) note.title = 'Команда ' + (i + 1);
+            if (!note.color) note.color = '#ff8c1a';
+
+            const lines = wrapTeamText(note.text, 24);
+            const headerH = 22;
+            const lineH = 14;
+            const widthValue = 190;
+            const heightValue = headerH + lines.length * lineH + 12;
+            note.x = Math.max(2, Math.min(800 - widthValue - 2, note.x));
+            note.y = Math.max(2, Math.min(544 - heightValue - 2, note.y));
+
+            const g = document.createElementNS(svgNS, 'g');
+            g.setAttribute('class', 'team-note' + (selectedTeamId === note.id ? ' selected' : ''));
+            g.setAttribute('transform', 'translate(' + note.x + ',' + note.y + ')');
+            g.setAttribute('data-team-id', note.id);
+
+            const rect = document.createElementNS(svgNS, 'rect');
+            rect.setAttribute('class', 'team-note-bg');
+            rect.setAttribute('width', widthValue);
+            rect.setAttribute('height', heightValue);
+            rect.setAttribute('rx', 8);
+            rect.setAttribute('fill', note.color || '#ff8c1a');
+            rect.setAttribute('fill-opacity', '0.94');
+            rect.setAttribute('stroke', 'rgba(60,35,10,0.65)');
+            rect.setAttribute('stroke-width', '1.6');
+            g.appendChild(rect);
+
+            const title = document.createElementNS(svgNS, 'text');
+            title.setAttribute('class', 'team-note-title');
+            title.setAttribute('x', 10);
+            title.setAttribute('y', 16);
+            title.setAttribute('font-size', 13);
+            title.setAttribute('fill', textColor(note.color));
+            title.textContent = note.title || 'Команда';
+            g.appendChild(title);
+
+            const body = document.createElementNS(svgNS, 'text');
+            body.setAttribute('class', 'team-note-text');
+            body.setAttribute('x', 10);
+            body.setAttribute('y', headerH + 12);
+            body.setAttribute('font-size', 11.5);
+            body.setAttribute('fill', textColor(note.color));
+            lines.forEach((line, li) => {
+                const tspan = document.createElementNS(svgNS, 'tspan');
+                tspan.setAttribute('x', 10);
+                if (li > 0) tspan.setAttribute('dy', lineH);
+                tspan.textContent = line;
+                body.appendChild(tspan);
             });
-            foot.append(color, del);
-            card.append(ta, foot);
-            box.appendChild(card);
+            g.appendChild(body);
+
+            if (window.RES_CAN_EDIT) {
+                g.addEventListener('click', e => {
+                    e.stopPropagation();
+                    selectedTeamId = note.id;
+                    selectedIndex = null;
+                    renderMap(); syncPanel(); syncTeamPanel();
+                });
+                g.addEventListener('pointerdown', e => {
+                    if (e.button !== 0) return;
+                    e.stopPropagation();
+                    selectedTeamId = note.id;
+                    const p = pointInSvg(e);
+                    teamDrag = {id: note.id, dx: p.x - note.x, dy: p.y - note.y};
+                    g.classList.add('dragging');
+                    selectedIndex = null;
+                    renderMap();
+                    syncTeamPanel();
+                    e.preventDefault();
+                });
+            }
+            svg.appendChild(g);
+        });
+    }
+
+    if (window.RES_CAN_EDIT) {
+        window.addEventListener('pointermove', e => {
+            if (!teamDrag) return;
+            const note = state.notes.find(n => n.id === teamDrag.id);
+            if (!note) return;
+            const p = pointInSvg(e);
+            note.x = Math.max(2, Math.min(800 - 192, p.x - teamDrag.dx));
+            note.y = Math.max(2, Math.min(544 - 70, p.y - teamDrag.dy));
+            const g = svg.querySelector('[data-team-id="' + note.id + '"]');
+            if (g) g.setAttribute('transform', 'translate(' + note.x + ',' + note.y + ')');
+        }, {passive: true});
+        window.addEventListener('pointerup', () => {
+            if (!teamDrag) return;
+            teamDrag = null;
+            renderMap();
+            setStatus('Не забудьте сохранить карту.');
         });
     }
 
@@ -533,51 +723,92 @@
         });
     });
 
-    document.getElementById('blockText').addEventListener('input', e => {
-        if (selectedIndex === null) return;
-        const key = String(selectedIndex);
-        state.blocks[key] = state.blocks[key] || {};
-        state.blocks[key].text = e.target.value.slice(0, 80);
-        renderMap();
-        setStatus('Не забудьте сохранить карту.');
-    });
-    document.getElementById('blockColor').addEventListener('input', e => {
-        if (selectedIndex === null) return;
-        const key = String(selectedIndex);
-        state.blocks[key] = state.blocks[key] || {};
-        state.blocks[key].color = e.target.value;
-        renderMap();
-        setStatus('Не забудьте сохранить карту.');
-    });
-    document.getElementById('removeIconBtn').addEventListener('click', () => {
-        if (selectedIndex === null) return;
-        const key = String(selectedIndex);
-        if (state.blocks[key]) state.blocks[key].icon = '';
-        renderMap(); syncPanel(); setStatus('Иконка убрана. Не забудьте сохранить.');
-    });
-    document.getElementById('clearBlockBtn').addEventListener('click', () => {
-        if (selectedIndex === null) return;
-        delete state.blocks[String(selectedIndex)];
-        renderMap(); syncPanel(); setStatus('Блок очищен. Не забудьте сохранить.');
-    });
-    document.getElementById('addNoteBtn').addEventListener('click', () => {
-        state.notes.push({id: 'n' + Date.now() + Math.random().toString(16).slice(2, 6), text: '', color: '#ff8c1a'});
-        renderNotes(); setStatus('Не забудьте сохранить карту.');
-    });
-    document.getElementById('resMapSave').addEventListener('click', async () => {
-        setStatus('Сохраняем…');
-        try {
-            const res = await fetch('/reservoir/map/save', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify(state)
+    if (window.RES_CAN_EDIT) {
+        document.getElementById('blockText').addEventListener('input', e => {
+            if (selectedIndex === null) return;
+            const key = String(selectedIndex);
+            state.blocks[key] = state.blocks[key] || {};
+            state.blocks[key].text = e.target.value.slice(0, 80);
+            renderMap();
+            setStatus('Не забудьте сохранить карту.');
+        });
+        document.getElementById('blockColor').addEventListener('input', e => {
+            if (selectedIndex === null) return;
+            const key = String(selectedIndex);
+            state.blocks[key] = state.blocks[key] || {};
+            state.blocks[key].color = e.target.value;
+            renderMap();
+            setStatus('Не забудьте сохранить карту.');
+        });
+        document.getElementById('removeIconBtn').addEventListener('click', () => {
+            if (selectedIndex === null) return;
+            const key = String(selectedIndex);
+            if (state.blocks[key]) state.blocks[key].icon = '';
+            renderMap(); syncPanel(); setStatus('Иконка убрана. Не забудьте сохранить.');
+        });
+        document.getElementById('clearBlockBtn').addEventListener('click', () => {
+            if (selectedIndex === null) return;
+            delete state.blocks[String(selectedIndex)];
+            renderMap(); syncPanel(); setStatus('Блок очищен. Не забудьте сохранить.');
+        });
+        document.getElementById('addTeamBtn').addEventListener('click', () => {
+            let number = 1;
+            state.notes.forEach(n => {
+                const m = /(\d+)/.exec(n.title || '');
+                if (m) number = Math.max(number, Number(m[1]) + 1);
             });
-            const data = await res.json();
-            if (!res.ok || !data.success) throw new Error(data.error || 'Ошибка сохранения');
-            setStatus('Карта сохранена.');
-        } catch (e) {
-            setStatus(e.message || 'Не удалось сохранить карту.', true);
-        }
-    });
+            const note = {
+                id: 'team' + Date.now() + Math.random().toString(16).slice(2, 6),
+                title: 'Команда ' + number,
+                text: '',
+                color: '#ff8c1a',
+                x: 40 + (state.notes.length % 4) * 160,
+                y: 30 + Math.floor(state.notes.length / 4) * 90,
+            };
+            state.notes.push(note);
+            selectedTeamId = note.id;
+            selectedIndex = null;
+            renderMap(); syncPanel(); syncTeamPanel(); setStatus('Не забудьте сохранить карту.');
+        });
+        document.getElementById('teamTitle').addEventListener('input', e => {
+            const note = state.notes.find(n => n.id === selectedTeamId);
+            if (!note) return;
+            note.title = e.target.value.slice(0, 40);
+            renderMap(); setStatus('Не забудьте сохранить карту.');
+        });
+        document.getElementById('teamText').addEventListener('input', e => {
+            const note = state.notes.find(n => n.id === selectedTeamId);
+            if (!note) return;
+            note.text = e.target.value.slice(0, 300);
+            renderMap(); setStatus('Не забудьте сохранить карту.');
+        });
+        document.getElementById('teamColor').addEventListener('input', e => {
+            const note = state.notes.find(n => n.id === selectedTeamId);
+            if (!note) return;
+            note.color = e.target.value;
+            renderMap(); setStatus('Не забудьте сохранить карту.');
+        });
+        document.getElementById('removeTeamBtn').addEventListener('click', () => {
+            if (!selectedTeamId) return;
+            state.notes = state.notes.filter(n => n.id !== selectedTeamId);
+            selectedTeamId = null;
+            renderMap(); syncTeamPanel(); setStatus('Команда удалена. Не забудьте сохранить.');
+        });
+        document.getElementById('resMapSave').addEventListener('click', async () => {
+            setStatus('Сохраняем…');
+            try {
+                const res = await fetch('/reservoir/map/save', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(state)
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.error || 'Ошибка сохранения');
+                setStatus('Карта сохранена.');
+            } catch (e) {
+                setStatus(e.message || 'Не удалось сохранить карту.', true);
+            }
+        });
+    }
 
     const dateLabel = document.getElementById('gameDateLabel');
     if (dateLabel) {
@@ -587,10 +818,10 @@
         }
     }
 
-    renderToolbar();
+    if (window.RES_CAN_EDIT) renderToolbar();
     renderMap();
-    renderNotes();
     syncPanel();
+    syncTeamPanel();
 })();
 </script>
 </body>

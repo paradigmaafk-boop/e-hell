@@ -1270,6 +1270,7 @@ def reservoir():
         my_signup=has_reservoir_signup(game_date, session['user_id']),
         is_linked=bool(linked_nickname),
         linked_nickname=linked_nickname,
+        is_admin=is_admin(),
         map_json=json.dumps(get_reservoir_map_data(), ensure_ascii=False),
     )
 
@@ -1293,7 +1294,7 @@ def reservoir_cancel():
 
 
 @app.route('/reservoir/map/save', methods=['POST'])
-@linked_required
+@admin_required
 def reservoir_map_save():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
@@ -1316,10 +1317,18 @@ def reservoir_map_save():
     for note in notes[:200]:
         if not isinstance(note, dict):
             continue
+        try:
+            x = round(float(note.get('x', 40)), 1)
+            y = round(float(note.get('y', 40)), 1)
+        except (TypeError, ValueError):
+            x, y = 40.0, 40.0
         clean_notes.append({
             'id': str(note.get('id') or '')[:40],
-            'text': str(note.get('text') or '')[:500],
+            'title': str(note.get('title') or '')[:40],
+            'text': str(note.get('text') or '')[:300],
             'color': str(note.get('color') or '')[:20],
+            'x': max(0, min(760, x)),
+            'y': max(0, min(500, y)),
         })
     if not save_reservoir_map_data({'blocks': clean_blocks, 'notes': clean_notes}):
         return jsonify({'success': False, 'error': 'Не удалось сохранить карту.'}), 500
