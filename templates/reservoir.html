@@ -95,6 +95,31 @@
             width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
             border: 2px solid rgba(0,0,0,0.25); padding: 0;
         }
+        .team-section-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 1rem; }
+        .team-section-head .btn { min-width: 0; padding: 0.35rem 0.6rem; font-size: 0.75rem; }
+        .team-count {
+            display: inline-block; padding: 0.05rem 0.4rem; border-radius: 999px;
+            background: rgba(255,184,0,0.16); color: var(--accent-warm); font-size: 0.7rem;
+            font-family: 'Inter', sans-serif;
+        }
+        .team-list { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.5rem 0 0.75rem; max-height: 190px; overflow-y: auto; }
+        .team-list-row {
+            display: flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.45rem;
+            border: 1px solid var(--line-soft); border-radius: 8px; background: rgba(10,5,3,0.35);
+            cursor: pointer;
+        }
+        .team-list-row:hover { border-color: var(--accent); }
+        .team-list-row.active { border-color: var(--accent); background: rgba(255,69,0,0.12); }
+        .team-list-swatch { width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.35); }
+        .team-list-name { flex: 1; min-width: 0; color: var(--text); font-size: 0.8rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .team-list-target { color: var(--dim); font-size: 0.68rem; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .team-list-del { border: none; background: transparent; color: #ff9a87; cursor: pointer; font-size: 0.95rem; line-height: 1; padding: 0.1rem 0.25rem; }
+        .team-editor { border-top: 1px solid var(--line-soft); padding-top: 0.7rem; }
+        .team-editor.disabled { opacity: 0.5; pointer-events: none; }
+        .team-size-row { flex-direction: row !important; gap: 0.5rem; }
+        .team-size-row > div { flex: 1; display: flex; flex-direction: column; gap: 0.25rem; }
+        .btn-danger { border-color: rgba(224,57,43,0.6) !important; color: #ff9a87; }
+        .btn-danger:hover { background: rgba(224,57,43,0.12) !important; }
 
         .side-panel {
             border: 1px solid var(--line); border-radius: 12px; padding: 0.85rem;
@@ -337,34 +362,45 @@
                 <button type="button" class="btn" id="clearBlockBtn">Очистить блок</button>
                 <p class="hint" id="blockHint">Выберите блок на карте. Иконку можно перетащить прямо на блок или выбрать её в панели и кликнуть по блоку.</p>
 
-                <h3 style="margin-top:1rem;">Команда</h3>
-                <div class="field-row">
-                    <label for="teamTitle">Название команды</label>
-                    <input type="text" id="teamTitle" maxlength="40" placeholder="Команда 1">
+                <div class="team-section-head">
+                    <h3 style="margin:0;">Команды <span class="team-count" id="teamCount">0</span></h3>
+                    <button type="button" class="btn" id="addTeamBtn2">+ Новая</button>
                 </div>
-                <div class="field-row">
-                    <label for="teamTarget">Объект команды</label>
-                    <select id="teamTarget"><option value="">— не выбран —</option></select>
+                <p class="hint">Нажмите на команду в списке или на карте — справа появятся её настройки.</p>
+                <div class="team-list" id="teamList"></div>
+
+                <div class="team-editor" id="teamEditor">
+                    <div class="field-row">
+                        <label for="teamTitle">Название команды</label>
+                        <input type="text" id="teamTitle" maxlength="40" placeholder="Команда 1">
+                    </div>
+                    <div class="field-row">
+                        <label for="teamTarget">Какой объект захватить</label>
+                        <select id="teamTarget"><option value="">— не выбран —</option></select>
+                    </div>
+                    <button type="button" class="btn" id="pickTargetBtn">Указать объект кликом по карте</button>
+                    <div class="field-row">
+                        <label for="teamText">Что делать команде</label>
+                        <textarea id="teamText" maxlength="300" rows="4" placeholder="Кто куда идёт и что делает"></textarea>
+                    </div>
+                    <div class="field-row">
+                        <label for="teamColor">Цвет команды</label>
+                        <input type="color" id="teamColor" value="#c98f86">
+                        <div class="team-pastels" id="teamPastels"></div>
+                    </div>
+                    <div class="field-row team-size-row">
+                        <div>
+                            <label for="teamWidth">Ширина</label>
+                            <input type="number" id="teamWidth" min="120" max="420" step="10" value="190">
+                        </div>
+                        <div>
+                            <label for="teamHeight">Высота</label>
+                            <input type="number" id="teamHeight" min="50" max="320" step="10" value="70">
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-danger" id="removeTeamBtn">Удалить команду</button>
+                    <p class="hint" id="teamHint">Выберите команду или добавьте новую.</p>
                 </div>
-                <div class="field-row">
-                    <label for="teamText">Текст команды</label>
-                    <textarea id="teamText" maxlength="300" rows="4" placeholder="Кто куда идёт и что делает"></textarea>
-                </div>
-                <div class="field-row">
-                    <label for="teamColor">Цвет команды</label>
-                    <input type="color" id="teamColor" value="#c98f86">
-                    <div class="team-pastels" id="teamPastels"></div>
-                </div>
-                <div class="field-row">
-                    <label for="teamWidth">Ширина таблички</label>
-                    <input type="number" id="teamWidth" min="120" max="420" step="10" value="190">
-                </div>
-                <div class="field-row">
-                    <label for="teamHeight">Высота таблички</label>
-                    <input type="number" id="teamHeight" min="50" max="320" step="10" value="70">
-                </div>
-                <button type="button" class="btn" id="removeTeamBtn">Удалить команду</button>
-                <p class="hint" id="teamHint">Выберите команду на карте или добавьте новую. Команды можно перетаскивать по карте, а размер менять за правый нижний угол или в полях ширины и высоты.</p>
             </div>
             {% endif %}
         </div>
@@ -430,6 +466,7 @@
     let selectedIndex = null;
     let pendingIcon = null;
     let pendingTeam = false;
+    let pickingTarget = false;
 
     function bbox(points) {
         const nums = points.split(',').map(Number);
@@ -802,11 +839,24 @@
         });
         renderTeamLinks();
         renderTeamNotes();
+        renderTeamList();
     }
 
     function selectBlock(index) {
+        if (pickingTarget && selectedTeamId) {
+            const note = state.notes.find(n => n.id === selectedTeamId);
+            if (note) {
+                note.target = String(index);
+                pickingTarget = false;
+                renderMap();
+                syncTeamPanel();
+                setStatus('Объект команды назначен. Не забудьте сохранить карту.');
+                return;
+            }
+        }
         selectedIndex = index;
         selectedTeamId = null;
+        renderTeamList();
         if (pendingIcon) {
             setBlockIcon(index, pendingIcon);
             pendingIcon = null;
@@ -864,7 +914,8 @@
             id: 'team' + Date.now() + Math.random().toString(16).slice(2, 6),
             title: 'Команда ' + number,
             text: '',
-            color: color || '#ff8c1a',
+            color: color || '#c98f86',
+            target: '',
             x: Math.max(2, Math.min(600, x - 95)),
             y: Math.max(2, Math.min(470, y - 25)),
         };
@@ -880,6 +931,63 @@
     function blockDisplayName(index) {
         const block = state.blocks[String(index)] || {};
         return 'Блок ' + (index + 1) + (block.text ? ' — ' + block.text : '');
+    }
+
+    function selectTeamById(id) {
+        selectedTeamId = id;
+        selectedIndex = null;
+        pickingTarget = false;
+        const pickBtn = document.getElementById('pickTargetBtn');
+        if (pickBtn) pickBtn.classList.remove('btn-primary');
+        svg.querySelectorAll('.team-note').forEach(el =>
+            el.classList.toggle('selected', el.dataset.teamId === id));
+        renderTeamList();
+        syncPanel();
+        syncTeamPanel();
+    }
+
+    function renderTeamList() {
+        const box = document.getElementById('teamList');
+        const count = document.getElementById('teamCount');
+        const editor = document.getElementById('teamEditor');
+        if (!box) return;
+        if (count) count.textContent = String(state.notes.length);
+        box.innerHTML = '';
+        if (!state.notes.length) {
+            const empty = document.createElement('div');
+            empty.className = 'access-empty';
+            empty.textContent = 'Команд пока нет. Добавьте первую.';
+            box.appendChild(empty);
+        }
+        state.notes.forEach(note => {
+            const row = document.createElement('div');
+            row.className = 'team-list-row' + (selectedTeamId === note.id ? ' active' : '');
+            const swatch = document.createElement('span');
+            swatch.className = 'team-list-swatch';
+            swatch.style.background = softenColor(note.color, 0.45);
+            const textWrap = document.createElement('div');
+            textWrap.className = 'team-list-name';
+            textWrap.textContent = note.title || 'Команда';
+            const target = document.createElement('span');
+            target.className = 'team-list-target';
+            target.textContent = note.target === '' || note.target == null
+                ? 'объект не выбран' : ('→ ' + blockDisplayName(Number(note.target)));
+            textWrap.appendChild(target);
+            const del = document.createElement('button');
+            del.type = 'button'; del.className = 'team-list-del'; del.textContent = '✕';
+            del.title = 'Удалить команду';
+            del.addEventListener('click', e => {
+                e.stopPropagation();
+                state.notes = state.notes.filter(n => n.id !== note.id);
+                if (selectedTeamId === note.id) selectedTeamId = null;
+                renderMap();
+                setStatus('Команда удалена. Не забудьте сохранить.');
+            });
+            row.addEventListener('click', () => selectTeamById(note.id));
+            row.append(swatch, textWrap, del);
+            box.appendChild(row);
+        });
+        if (editor) editor.classList.toggle('disabled', !state.notes.find(n => n.id === selectedTeamId));
     }
 
     function renderTargetOptions(selected) {
@@ -964,6 +1072,10 @@
         const targetSelect = document.getElementById('teamTarget');
         const hint = document.getElementById('teamHint');
         const note = state.notes.find(n => n.id === selectedTeamId);
+        const editor = document.getElementById('teamEditor');
+        const pickBtn = document.getElementById('pickTargetBtn');
+        if (editor) editor.classList.toggle('disabled', !note);
+        if (pickBtn) pickBtn.disabled = !note;
         if (!note) {
             title.value = ''; text.value = ''; color.value = '#ff8c1a';
             widthInput.value = 190; heightInput.value = 70;
@@ -1081,23 +1193,15 @@
 
                 g.addEventListener('click', e => {
                     e.stopPropagation();
-                    selectedTeamId = note.id;
-                    selectedIndex = null;
-                    svg.querySelectorAll('.team-note').forEach(el =>
-                        el.classList.toggle('selected', el.dataset.teamId === note.id));
-                    syncPanel(); syncTeamPanel();
+                    selectTeamById(note.id);
                 });
                 g.addEventListener('pointerdown', e => {
                     if (e.button !== 0) return;
                     e.stopPropagation();
-                    selectedTeamId = note.id;
+                    selectTeamById(note.id);
                     const p = pointInSvg(e);
                     teamDrag = {id: note.id, dx: p.x - note.x, dy: p.y - note.y};
                     g.classList.add('dragging');
-                    selectedIndex = null;
-                    svg.querySelectorAll('.team-note').forEach(el =>
-                        el.classList.toggle('selected', el.dataset.teamId === note.id));
-                    syncPanel(); syncTeamPanel();
                     e.preventDefault();
                 });
             }
@@ -1198,6 +1302,8 @@
             state.blocks[key] = state.blocks[key] || {};
             state.blocks[key].text = e.target.value.slice(0, 80);
             renderMap();
+            const team = state.notes.find(n => n.id === selectedTeamId);
+            if (team) renderTargetOptions(team.target);
             setStatus('Не забудьте сохранить карту.');
         });
         document.getElementById('blockColor').addEventListener('input', e => {
@@ -1220,8 +1326,23 @@
             renderMap(); syncPanel(); setStatus('Блок очищен. Не забудьте сохранить.');
         });
         document.getElementById('addTeamBtn').addEventListener('click', () => {
-            const color = (document.getElementById('newTeamColor') || {}).value || '#ff8c1a';
+            const color = (document.getElementById('newTeamColor') || {}).value || '#c98f86';
             addTeamAt(120 + (state.notes.length % 4) * 150, 60 + Math.floor(state.notes.length / 4) * 90, color);
+        });
+        document.getElementById('addTeamBtn2')?.addEventListener('click', () => {
+            const color = (document.getElementById('newTeamColor') || {}).value || '#c98f86';
+            addTeamAt(120 + (state.notes.length % 4) * 150, 60 + Math.floor(state.notes.length / 4) * 90, color);
+        });
+        document.getElementById('pickTargetBtn')?.addEventListener('click', () => {
+            if (!selectedTeamId) {
+                setStatus('Сначала выберите команду.', true);
+                return;
+            }
+            pickingTarget = !pickingTarget;
+            document.getElementById('pickTargetBtn').classList.toggle('btn-primary', pickingTarget);
+            setStatus(pickingTarget
+                ? 'Кликните по блоку, который команда должна захватить.'
+                : 'Выбор объекта отменён.');
         });
         document.getElementById('teamTitle').addEventListener('input', e => {
             const note = state.notes.find(n => n.id === selectedTeamId);
