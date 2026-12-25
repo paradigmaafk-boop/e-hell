@@ -61,7 +61,7 @@
         .team-note-title { font-family: 'Inter', sans-serif; font-weight: 800; pointer-events: none; }
         .team-note-text { font-family: 'Inter', sans-serif; pointer-events: none; }
         .team-note-target { font-family: 'Inter', sans-serif; font-weight: 700; pointer-events: none; opacity: 0.92; }
-        .team-link { pointer-events: none; stroke-dasharray: 6 5; stroke-linecap: round; }
+        .team-link { pointer-events: none; stroke-linecap: round; }
         .team-target-dot { pointer-events: none; }
         .team-resize { fill: rgba(255,255,255,0.75); stroke: rgba(60,35,10,0.7); stroke-width: 1; cursor: nwse-resize; }
 
@@ -1154,6 +1154,37 @@
         select.value = selected == null ? '' : String(selected);
     }
 
+    function closestPointOnSegment(ax, ay, bx, by, px, py) {
+        const dx = bx - ax, dy = by - ay;
+        const len2 = dx * dx + dy * dy;
+        if (!len2) return {x: ax, y: ay};
+        let t = ((px - ax) * dx + (py - ay) * dy) / len2;
+        t = Math.max(0, Math.min(1, t));
+        return {x: ax + t * dx, y: ay + t * dy};
+    }
+
+    function nearestPointOnPolygon(points, px, py) {
+        let best = null, bestDist = Infinity;
+        for (let i = 0; i < points.length; i++) {
+            const a = points[i];
+            const b = points[(i + 1) % points.length];
+            const point = closestPointOnSegment(a.x, a.y, b.x, b.y, px, py);
+            const dist = (point.x - px) * (point.x - px) + (point.y - py) * (point.y - py);
+            if (dist < bestDist) { bestDist = dist; best = point; }
+        }
+        return best;
+    }
+
+    function rectEdgePoint(x, y, w, h, targetX, targetY) {
+        const cx = x + w / 2, cy = y + h / 2;
+        const dx = targetX - cx, dy = targetY - cy;
+        if (!dx && !dy) return {x: cx, y: cy};
+        const scaleX = dx ? (w / 2) / Math.abs(dx) : Infinity;
+        const scaleY = dy ? (h / 2) / Math.abs(dy) : Infinity;
+        const t = Math.min(scaleX, scaleY);
+        return {x: cx + dx * t, y: cy + dy * t};
+    }
+
     function renderTeamLinks() {
         const layer = document.createElementNS(svgNS, 'g');
         layer.setAttribute('class', 'team-links');
@@ -1161,24 +1192,76 @@
             if (note.target === '' || note.target == null) return;
             const index = Number(note.target);
             if (!RENDER_POLYGONS[index]) return;
+
+            const points = parsePolygonPoints(RENDER_POLYGONS[index]);
             const blockBox = bbox(RENDER_POLYGONS[index]);
-            const x1 = note.x + (note.w || 190) / 2;
-            const y1 = note.y + (note.h || 70);
-            const line = document.createElementNS(svgNS, 'line');
-            line.setAttribute('x1', x1); line.setAttribute('y1', y1);
-            line.setAttribute('x2', blockBox.cx); line.setAttribute('y2', blockBox.cy);
-            line.setAttribute('stroke', softenColor(note.color, 0.22));
-            line.setAttribute('stroke-width', '2.4');
-            line.setAttribute('opacity', '0.72');
-            line.setAttribute('class', 'team-link');
+            const rect = {x: note.x, y: note.y, w: note.w || 190, h: note.h || 70};
+
+            let start = rectEdgePoint(rect.x, rect.y, rect.w, rect.h, blockBox.cx, blockBox.cy);
+            let end = nearestPointOnPolygon(points, start.x, start.y) || {x: blockBox.cx, y: blockBox.cy};
+            start = rectEdgePoint(rect.x, rect.y, rect.w, rect.h, end.x, end.y);
+            end = nearestPointOnPolygon(points, start.x, start.y) || end;
+
+            const dx = end.x - start.x, dy = end.y - start.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const perpX = -dy / dist, perpY = dx / dist;
+            const bend = Math.max(9, Math.min(34, dist * 0.15));
+            const controlX = (start.x + end.x) / 2 + perpX * bend;
+            const controlY = (start.y + end.y) / 2 + perpY * bend;
+            const pathData = `M ${start.x.toFixed(1)} ${start.y.toFixed(1)} Q ${controlX.toFixed(1)} ${controlY.toFixed(1)} ${end.x.toFixed(1)} ${end.y.toFixed(1)}`;
+
+            const color = softenColor(note.color, 0.14);
+
+            const shadow = document.createElementNS(svgNS, 'path');
+            shadow.setAttribute('d', pathData);
+            shadow.setAttribute('fill', 'none');
+            shadow.setAttribute('stroke', 'rgba(15,7,2,0.35)');
+            shadow.setAttribute('stroke-width', '5');
+            shadow.setAttribute('opacity', '0.3');
+            shadow.setAttribute('transform', 'translate(0 1.6)');
+            shadow.setAttribute('class', 'team-link');
+
+            const main = document.createElementNS(svgNS, 'path');
+            main.setAttribute('d', pathData);
+            main.setAttribute('fill', 'none');
+            main.setAttribute('stroke', color);
+            main.setAttribute('stroke-width', '2.8');
+            main.setAttribute('class', 'team-link');
+
+            const shine = document.createElementNS(svgNS, 'path');
+            shine.setAttribute('d', pathData);
+            shine.setAttribute('fill', 'none');
+            shine.setAttribute('stroke', 'rgba(255,255,255,0.32)');
+            shine.setAttribute('stroke-width', '1');
+            shine.setAttribute('transform', 'translate(0 -0.7)');
+            shine.setAttribute('class', 'team-link');
+
+            const dirX = (end.x - controlX) / (Math.hypot(end.x - controlX, end.y - controlY) || 1);
+            const dirY = (end.y - controlY) / (Math.hypot(end.x - controlX, end.y - controlY) || 1);
+            const arrowLength = 12, arrowWidth = 5.2;
+            const baseX = end.x - dirX * arrowLength;
+            const baseY = end.y - dirY * arrowLength;
+            const arrow = document.createElementNS(svgNS, 'polygon');
+            arrow.setAttribute('points', [
+                `${end.x.toFixed(1)},${end.y.toFixed(1)}`,
+                `${(baseX - dirY * arrowWidth).toFixed(1)},${(baseY + dirX * arrowWidth).toFixed(1)}`,
+                `${(baseX + dirY * arrowWidth).toFixed(1)},${(baseY - dirX * arrowWidth).toFixed(1)}`
+            ].join(' '));
+            arrow.setAttribute('fill', color);
+            arrow.setAttribute('stroke', 'rgba(20,10,0,0.4)');
+            arrow.setAttribute('stroke-width', '0.8');
+            arrow.setAttribute('class', 'team-link');
+
             const dot = document.createElementNS(svgNS, 'circle');
-            dot.setAttribute('cx', blockBox.cx); dot.setAttribute('cy', blockBox.cy);
-            dot.setAttribute('r', '5');
-            dot.setAttribute('fill', softenColor(note.color, 0.16));
-            dot.setAttribute('stroke', 'rgba(60,35,10,0.6)');
-            dot.setAttribute('stroke-width', '1.2');
-            dot.setAttribute('class', 'team-target-dot');
-            layer.append(line, dot);
+            dot.setAttribute('cx', start.x.toFixed(1));
+            dot.setAttribute('cy', start.y.toFixed(1));
+            dot.setAttribute('r', '3.4');
+            dot.setAttribute('fill', color);
+            dot.setAttribute('stroke', 'rgba(20,10,0,0.5)');
+            dot.setAttribute('stroke-width', '1');
+            dot.setAttribute('class', 'team-link');
+
+            layer.append(shadow, main, shine, arrow, dot);
         });
         svg.appendChild(layer);
     }
