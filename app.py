@@ -1320,8 +1320,10 @@ def reservoir_map_save():
         try:
             x = round(float(note.get('x', 40)), 1)
             y = round(float(note.get('y', 40)), 1)
+            w = round(float(note.get('w', 190)), 1)
+            h = round(float(note.get('h', 70)), 1)
         except (TypeError, ValueError):
-            x, y = 40.0, 40.0
+            x, y, w, h = 40.0, 40.0, 190.0, 70.0
         clean_notes.append({
             'id': str(note.get('id') or '')[:40],
             'title': str(note.get('title') or '')[:40],
@@ -1329,6 +1331,8 @@ def reservoir_map_save():
             'color': str(note.get('color') or '')[:20],
             'x': max(0, min(760, x)),
             'y': max(0, min(500, y)),
+            'w': max(120, min(420, w)),
+            'h': max(50, min(320, h)),
         })
     if not save_reservoir_map_data({'blocks': clean_blocks, 'notes': clean_notes}):
         return jsonify({'success': False, 'error': 'Не удалось сохранить карту.'}), 500

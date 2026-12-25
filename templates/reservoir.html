@@ -65,6 +65,7 @@
         .team-note.selected .team-note-bg { stroke: #ff4500; stroke-width: 3; }
         .team-note-title { font-family: 'Inter', sans-serif; font-weight: 800; pointer-events: none; }
         .team-note-text { font-family: 'Inter', sans-serif; pointer-events: none; }
+        .team-resize { fill: rgba(255,255,255,0.75); stroke: rgba(60,35,10,0.7); stroke-width: 1; cursor: nwse-resize; }
 
         .map-toolbar {
             display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.55rem; margin-bottom: 0.7rem;
@@ -337,8 +338,16 @@
                     <label for="teamColor">Цвет команды</label>
                     <input type="color" id="teamColor" value="#ff8c1a">
                 </div>
+                <div class="field-row">
+                    <label for="teamWidth">Ширина таблички</label>
+                    <input type="number" id="teamWidth" min="120" max="420" step="10" value="190">
+                </div>
+                <div class="field-row">
+                    <label for="teamHeight">Высота таблички</label>
+                    <input type="number" id="teamHeight" min="50" max="320" step="10" value="70">
+                </div>
                 <button type="button" class="btn" id="removeTeamBtn">Удалить команду</button>
-                <p class="hint" id="teamHint">Выберите команду на карте или добавьте новую. Команды можно перетаскивать по карте.</p>
+                <p class="hint" id="teamHint">Выберите команду на карте или добавьте новую. Команды можно перетаскивать по карте, а размер менять за правый нижний угол или в полях ширины и высоты.</p>
             </div>
             {% endif %}
         </div>
@@ -703,6 +712,7 @@
 
     let selectedTeamId = null;
     let teamDrag = null;
+    let teamResize = null;
 
     function addTeamAt(x, y, color) {
         let number = 1;
@@ -735,7 +745,7 @@
         return matrix ? pt.matrixTransform(matrix.inverse()) : {x: 0, y: 0};
     }
 
-    function wrapTeamText(text, maxChars) {
+    function wrapTeamText(text, maxChars, maxLines) {
         const words = String(text || '').split(/\s+/).filter(Boolean);
         const lines = [];
         let line = '';
@@ -749,9 +759,10 @@
             }
         });
         if (line) lines.push(line);
-        if (lines.length > 5) {
-            lines.length = 5;
-            lines[4] = lines[4].slice(0, Math.max(1, maxChars - 1)) + '…';
+        const limit = Math.max(1, maxLines || 5);
+        if (lines.length > limit) {
+            lines.length = limit;
+            lines[limit - 1] = lines[limit - 1].slice(0, Math.max(1, maxChars - 1)) + '…';
         }
         return lines.length ? lines : [''];
     }
@@ -761,17 +772,22 @@
         const title = document.getElementById('teamTitle');
         const text = document.getElementById('teamText');
         const color = document.getElementById('teamColor');
+        const widthInput = document.getElementById('teamWidth');
+        const heightInput = document.getElementById('teamHeight');
         const hint = document.getElementById('teamHint');
         const note = state.notes.find(n => n.id === selectedTeamId);
         if (!note) {
             title.value = ''; text.value = ''; color.value = '#ff8c1a';
+            widthInput.value = 190; heightInput.value = 70;
             hint.textContent = 'Выберите команду на карте или добавьте новую.';
             return;
         }
         title.value = note.title || '';
         text.value = note.text || '';
         color.value = note.color || '#ff8c1a';
-        hint.textContent = 'Команда «' + (note.title || '') + '». Перетаскивайте её по карте.';
+        widthInput.value = Math.round(note.w || 190);
+        heightInput.value = Math.round(note.h || 70);
+        hint.textContent = 'Команда «' + (note.title || '') + '». Перетаскивайте её по карте, размер меняйте за угол или в полях.';
     }
 
     function renderTeamNotes() {
@@ -780,12 +796,16 @@
             if (typeof note.y !== 'number' || Number.isNaN(note.y)) note.y = 30 + Math.floor(i / 4) * 90;
             if (!note.title) note.title = 'Команда ' + (i + 1);
             if (!note.color) note.color = '#ff8c1a';
+            note.w = Math.max(120, Math.min(420, Number(note.w) || 190));
+            note.h = Math.max(50, Math.min(320, Number(note.h) || 70));
 
-            const lines = wrapTeamText(note.text, 24);
             const headerH = 22;
             const lineH = 14;
-            const widthValue = 190;
-            const heightValue = headerH + lines.length * lineH + 12;
+            const widthValue = note.w;
+            const heightValue = note.h;
+            const maxChars = Math.max(6, Math.floor((widthValue - 20) / (11.5 * 0.58)));
+            const maxLines = Math.max(1, Math.floor((heightValue - headerH - 12) / lineH) + 1);
+            const lines = wrapTeamText(note.text, maxChars, maxLines);
             note.x = Math.max(2, Math.min(800 - widthValue - 2, note.x));
             note.y = Math.max(2, Math.min(544 - heightValue - 2, note.y));
 
@@ -812,6 +832,10 @@
             title.setAttribute('font-size', 13);
             title.setAttribute('fill', textColor(note.color));
             title.textContent = note.title || 'Команда';
+            if ((note.title || '').length * 7 > widthValue - 20) {
+                title.setAttribute('textLength', Math.max(20, widthValue - 20));
+                title.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+            }
             g.appendChild(title);
 
             const body = document.createElementNS(svgNS, 'text');
@@ -830,6 +854,24 @@
             g.appendChild(body);
 
             if (window.RES_CAN_EDIT) {
+                const resize = document.createElementNS(svgNS, 'rect');
+                resize.setAttribute('class', 'team-resize');
+                resize.setAttribute('x', widthValue - 15);
+                resize.setAttribute('y', heightValue - 15);
+                resize.setAttribute('width', 11);
+                resize.setAttribute('height', 11);
+                resize.setAttribute('rx', 2);
+                resize.addEventListener('pointerdown', e => {
+                    if (e.button !== 0) return;
+                    e.stopPropagation();
+                    e.preventDefault();
+                    selectedTeamId = note.id;
+                    const p = pointInSvg(e);
+                    teamResize = {id: note.id, startX: p.x, startY: p.y, w: note.w, h: note.h};
+                    syncTeamPanel();
+                });
+                g.appendChild(resize);
+
                 g.addEventListener('click', e => {
                     e.stopPropagation();
                     selectedTeamId = note.id;
@@ -858,18 +900,40 @@
 
     if (window.RES_CAN_EDIT) {
         window.addEventListener('pointermove', e => {
+            if (teamResize) {
+                const note = state.notes.find(n => n.id === teamResize.id);
+                if (!note) return;
+                const p = pointInSvg(e);
+                note.w = Math.max(120, Math.min(420, teamResize.w + (p.x - teamResize.startX)));
+                note.h = Math.max(50, Math.min(320, teamResize.h + (p.y - teamResize.startY)));
+                const g = svg.querySelector('[data-team-id="' + note.id + '"]');
+                if (g) {
+                    const bg = g.querySelector('.team-note-bg');
+                    const handle = g.querySelector('.team-resize');
+                    if (bg) {
+                        bg.setAttribute('width', note.w);
+                        bg.setAttribute('height', note.h);
+                    }
+                    if (handle) {
+                        handle.setAttribute('x', note.w - 15);
+                        handle.setAttribute('y', note.h - 15);
+                    }
+                }
+                return;
+            }
             if (!teamDrag) return;
             const note = state.notes.find(n => n.id === teamDrag.id);
             if (!note) return;
             const p = pointInSvg(e);
-            note.x = Math.max(2, Math.min(800 - 192, p.x - teamDrag.dx));
-            note.y = Math.max(2, Math.min(544 - 70, p.y - teamDrag.dy));
+            note.x = Math.max(2, Math.min(800 - note.w - 2, p.x - teamDrag.dx));
+            note.y = Math.max(2, Math.min(544 - note.h - 2, p.y - teamDrag.dy));
             const g = svg.querySelector('[data-team-id="' + note.id + '"]');
             if (g) g.setAttribute('transform', 'translate(' + note.x + ',' + note.y + ')');
         }, {passive: true});
         window.addEventListener('pointerup', () => {
-            if (!teamDrag) return;
+            if (!teamDrag && !teamResize) return;
             teamDrag = null;
+            teamResize = null;
             renderMap();
             setStatus('Не забудьте сохранить карту.');
         });
@@ -968,6 +1032,18 @@
             const note = state.notes.find(n => n.id === selectedTeamId);
             if (!note) return;
             note.color = e.target.value;
+            renderMap(); setStatus('Не забудьте сохранить карту.');
+        });
+        document.getElementById('teamWidth').addEventListener('input', e => {
+            const note = state.notes.find(n => n.id === selectedTeamId);
+            if (!note) return;
+            note.w = Math.max(120, Math.min(420, Number(e.target.value) || 190));
+            renderMap(); setStatus('Не забудьте сохранить карту.');
+        });
+        document.getElementById('teamHeight').addEventListener('input', e => {
+            const note = state.notes.find(n => n.id === selectedTeamId);
+            if (!note) return;
+            note.h = Math.max(50, Math.min(320, Number(e.target.value) || 70));
             renderMap(); setStatus('Не забудьте сохранить карту.');
         });
         document.getElementById('removeTeamBtn').addEventListener('click', () => {
