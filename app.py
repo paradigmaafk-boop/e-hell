@@ -1324,11 +1324,19 @@ def reservoir_map_save():
             h = round(float(note.get('h', 70)), 1)
         except (TypeError, ValueError):
             x, y, w, h = 40.0, 40.0, 190.0, 70.0
+        target = note.get('target', '')
+        try:
+            target = str(int(target)) if target not in (None, '') else ''
+        except (TypeError, ValueError):
+            target = ''
+        if target and not (0 <= int(target) <= 300):
+            target = ''
         clean_notes.append({
             'id': str(note.get('id') or '')[:40],
             'title': str(note.get('title') or '')[:40],
             'text': str(note.get('text') or '')[:300],
             'color': str(note.get('color') or '')[:20],
+            'target': target,
             'x': max(0, min(760, x)),
             'y': max(0, min(500, y)),
             'w': max(120, min(420, w)),
