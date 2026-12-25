@@ -173,6 +173,50 @@
         .map-status { color: #9ee6b3; font-size: 0.78rem; }
         .map-status.error { color: #ff9a87; }
 
+        /* Жидкое стекло */
+        .map-card, .map-toolbar, .side-panel, .team-list-row, .map-legend-chip, .res-tabs {
+            background:
+                linear-gradient(145deg, rgba(255,255,255,0.18), rgba(255,255,255,0.06) 42%, rgba(255,255,255,0.02) 78%),
+                rgba(24,12,4,0.32);
+            border: 1px solid rgba(255,255,255,0.26);
+            box-shadow:
+                0 12px 32px rgba(18,8,0,0.26),
+                inset 0 1px 0 rgba(255,255,255,0.5),
+                inset 0 -1px 0 rgba(255,255,255,0.08);
+            backdrop-filter: blur(14px) saturate(1.3);
+            -webkit-backdrop-filter: blur(14px) saturate(1.3);
+        }
+        .map-card {
+            background:
+                linear-gradient(140deg, rgba(255,255,255,0.22), rgba(255,255,255,0.04) 55%),
+                rgba(237,217,168,0.35);
+            border-color: rgba(255,255,255,0.42);
+        }
+        .map-toolbar { border-color: rgba(255,255,255,0.22); }
+        .icon-btn {
+            background:
+                linear-gradient(150deg, rgba(255,255,255,0.16), rgba(255,255,255,0.04) 60%),
+                rgba(20,10,3,0.35);
+            border-color: rgba(255,255,255,0.22);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.28);
+        }
+        .side-panel { border-color: rgba(255,255,255,0.24); }
+        .res-tab { border-color: rgba(255,255,255,0.14); }
+        .res-tab.active {
+            background:
+                linear-gradient(145deg, rgba(255,255,255,0.22), rgba(255,255,255,0.06)),
+                rgba(255,69,0,0.18);
+            border-color: rgba(255,255,255,0.32);
+        }
+        .map-legend-chip { color: #f3e3c4; }
+        .team-list-row { border-color: rgba(255,255,255,0.18); }
+        .team-list-row.active { border-color: rgba(255,255,255,0.42); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.22); }
+        @media (prefers-reduced-transparency: reduce) {
+            .map-card, .map-toolbar, .side-panel, .team-list-row, .map-legend-chip, .res-tabs {
+                backdrop-filter: none; -webkit-backdrop-filter: none;
+            }
+        }
+
         @media (max-width: 900px) {
             .map-editor-grid { grid-template-columns: 1fr; }
             .side-panel { order: -1; }
@@ -740,6 +784,16 @@
             <pattern id="resGrid" width="40" height="40" patternUnits="userSpaceOnUse">
                 <path d="M40 0H0V40" fill="none" stroke="#b99a63" stroke-width="0.6" opacity="0.28"/>
             </pattern>
+            <linearGradient id="resGlassSheen" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
+                <stop offset="34%" stop-color="#ffffff" stop-opacity="0.12"/>
+                <stop offset="62%" stop-color="#ffffff" stop-opacity="0.02"/>
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.18"/>
+            </linearGradient>
+            <radialGradient id="resGlassGlow" cx="30%" cy="18%" r="60%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.42"/>
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+            </radialGradient>
         `;
         svg.appendChild(defs);
 
@@ -800,6 +854,17 @@
             <text x="756" y="32" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#6b4a28">С</text>
         `;
         svg.appendChild(compass);
+
+        const glassLayer = document.createElementNS(svgNS, 'g');
+        glassLayer.setAttribute('pointer-events', 'none');
+        glassLayer.setAttribute('class', 'res-glass');
+        glassLayer.setAttribute('style', 'mix-blend-mode: screen;');
+        glassLayer.innerHTML = `
+            <rect x="3" y="3" width="794" height="538" rx="12" fill="url(#resGlassSheen)" opacity="0.22"/>
+            <ellipse cx="235" cy="130" rx="250" ry="120" fill="url(#resGlassGlow)" opacity="0.55"/>
+            <rect x="6" y="6" width="788" height="532" rx="10" fill="none" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.2"/>
+        `;
+        svg.appendChild(glassLayer);
 
         const targetTeams = new Map();
         state.notes.forEach(note => {
