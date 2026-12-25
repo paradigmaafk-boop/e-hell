@@ -79,6 +79,13 @@
         .icon-btn:hover, .icon-btn.active { border-color: var(--accent); color: var(--accent-warm); background: rgba(255,69,0,0.12); }
         .icon-btn .icon-svg { width: 26px; height: 26px; color: #ffcf7a; }
         .icon-btn .icon-svg use { color: inherit; }
+        .toolbar-color-label {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            color: var(--dim); font-size: 0.72rem;
+        }
+        .toolbar-color-label input[type="color"] {
+            width: 42px; height: 32px; border: 1px solid var(--line); border-radius: 7px; background: transparent;
+        }
 
         .side-panel {
             border: 1px solid var(--line); border-radius: 12px; padding: 0.85rem;
@@ -157,6 +164,12 @@
         <symbol id="res-icon-treatment" viewBox="0 0 24 24">
             <path d="M3.5 4.5h17l-6 7.2v7.1l-5-2.6v-4.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
             <path d="M12.6 6.5c-1 1.3-1.5 2.1-1.5 2.9a1.5 1.5 0 0 0 3 0c0-.8-.5-1.6-1.5-2.9z" fill="currentColor"/>
+        </symbol>
+        <symbol id="res-icon-team" viewBox="0 0 24 24">
+            <circle cx="9" cy="8" r="3.1" fill="none" stroke="currentColor" stroke-width="1.7"/>
+            <circle cx="16.5" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M3.5 19c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M15 14.4c2.2.3 3.8 1.7 4.4 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
         </symbol>
     </defs>
 </svg>
@@ -288,6 +301,9 @@
                 <div class="map-save-row">
                     <button type="button" class="btn btn-primary" id="resMapSave">Сохранить карту</button>
                     <button type="button" class="btn" id="addTeamBtn">Добавить команду</button>
+                    <label class="toolbar-color-label">Цвет новой команды
+                        <input type="color" id="newTeamColor" value="#ff8c1a">
+                    </label>
                     <span class="map-status" id="resMapStatus"></span>
                 </div>
                 {% endif %}
@@ -375,6 +391,7 @@
     };
     let selectedIndex = null;
     let pendingIcon = null;
+    let pendingTeam = false;
 
     function bbox(points) {
         const nums = points.split(',').map(Number);
@@ -383,7 +400,7 @@
             minX = Math.min(minX, nums[i]); maxX = Math.max(maxX, nums[i]);
             minY = Math.min(minY, nums[i + 1]); maxY = Math.max(maxY, nums[i + 1]);
         }
-        return {cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, w: maxX - minX, h: maxY - minY};
+        return {x: minX, y: minY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, w: maxX - minX, h: maxY - minY};
     }
 
     function textColor(hex) {
@@ -391,6 +408,91 @@
         if (h.length !== 6) return '#1b0d05';
         const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
         return (r * 0.299 + g * 0.587 + b * 0.114) > 150 ? '#1b0d05' : '#fffdf6';
+    }
+
+    function pointInPoly(poly, x, y) {
+        if (!poly || typeof poly.isPointInFill !== 'function') return true;
+        try {
+            return poly.isPointInFill(new DOMPoint(x, y));
+        } catch (e) {
+            return true;
+        }
+    }
+
+    function segmentDistance(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        let t = lenSq ? ((px - x1) * dx + (py - y1) * dy) / lenSq : 0;
+        t = Math.max(0, Math.min(1, t));
+        const qx = x1 + t * dx, qy = y1 + t * dy;
+        return Math.hypot(px - qx, py - qy);
+    }
+
+    function interiorPoint(poly, box) {
+        const nums = poly.getAttribute('points').split(/[\s,]+/).map(Number);
+        const edges = [];
+        for (let i = 0; i < nums.length; i += 2) {
+            const j = (i + 2) % nums.length;
+            edges.push([nums[i], nums[i + 1], nums[j], nums[j + 1]]);
+        }
+        let best = {x: box.cx, y: box.cy};
+        let bestScore = -1;
+        const steps = 24;
+        for (let ix = 0; ix < steps; ix++) {
+            for (let iy = 0; iy < steps; iy++) {
+                const x = box.x + box.w * (ix + 0.5) / steps;
+                const y = box.y + box.h * (iy + 0.5) / steps;
+                if (!pointInPoly(poly, x, y)) continue;
+                let minD = Infinity;
+                edges.forEach(([x1, y1, x2, y2]) => {
+                    minD = Math.min(minD, segmentDistance(x, y, x1, y1, x2, y2));
+                });
+                if (minD > bestScore) {
+                    bestScore = minD;
+                    best = {x, y};
+                }
+            }
+        }
+        return best;
+    }
+
+    function labelFits(poly, lx, ly, lw, lh, scale, cx, cy) {
+        const points = [
+            [lx, ly], [lx + lw, ly], [lx, ly + lh], [lx + lw, ly + lh],
+            [lx + lw / 2, ly], [lx + lw / 2, ly + lh],
+            [lx, ly + lh / 2], [lx + lw, ly + lh / 2],
+            [lx + lw / 2, ly + lh / 2]
+        ];
+        return points.every(([px, py]) => pointInPoly(
+            poly,
+            cx + (px - cx) * scale,
+            cy + (py - cy) * scale
+        ));
+    }
+
+    function fitLabelToPoly(poly, box, center, lx, ly, lw, lh) {
+        for (let scale = 1; scale >= 0.03; scale -= 0.03) {
+            if (labelFits(poly, lx, ly, lw, lh, scale, center.x, center.y)) return scale;
+        }
+        return 0.03;
+    }
+
+    function fitIconToPoly(poly, box, center, hasText) {
+        let size = Math.min(34, Math.max(18, box.w * 0.72), Math.max(16, box.h * 0.86) * (hasText ? 0.42 : 0.6));
+        let centerY = hasText ? center.y - Math.max(16, box.h * 0.86) * 0.19 : center.y;
+        for (let attempt = 0; attempt < 14 && size > 7; attempt++) {
+            const half = size / 2;
+            const points = [
+                [center.x - half, centerY - half], [center.x + half, centerY - half],
+                [center.x - half, centerY + half], [center.x + half, centerY + half],
+                [center.x, centerY]
+            ];
+            if (points.every(([x, y]) => pointInPoly(poly, x, y))) {
+                return {size, centerY};
+            }
+            size *= 0.88;
+        }
+        return {size: Math.max(7, size), centerY};
     }
 
     function renderToolbar() {
@@ -413,6 +515,24 @@
             });
             bar.appendChild(btn);
         });
+        const teamBtn = document.createElement('button');
+        teamBtn.type = 'button';
+        teamBtn.className = 'icon-btn' + (pendingTeam ? ' active' : '');
+        teamBtn.draggable = true;
+        teamBtn.dataset.team = '1';
+        teamBtn.innerHTML = '<svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#res-icon-team"></use></svg><span>Команда</span>';
+        teamBtn.addEventListener('dragstart', e => {
+            const color = (document.getElementById('newTeamColor') || {}).value || '#ff8c1a';
+            e.dataTransfer.setData('application/x-res-team', color);
+            e.dataTransfer.setData('text/plain', 'team');
+            e.dataTransfer.effectAllowed = 'copy';
+        });
+        teamBtn.addEventListener('click', () => {
+            pendingTeam = !pendingTeam;
+            pendingIcon = null;
+            renderToolbar();
+        });
+        bar.appendChild(teamBtn);
     }
 
     function renderMap() {
@@ -440,21 +560,23 @@
                 if (ICON_KEYS.has(icon)) setBlockIcon(index, icon);
             });
             g.appendChild(poly);
+            svg.appendChild(g);
 
             const iconKey = block.icon || '';
             const hasIcon = ICON_KEYS.has(iconKey);
             const hasText = !!block.text;
             const safeW = Math.max(18, box.w * 0.88);
             const safeH = Math.max(16, box.h * 0.86);
+            const center = interiorPoint(poly, box);
 
             if (hasIcon) {
-                let iconSize = Math.min(34, safeW * 0.72, safeH * (hasText ? 0.42 : 0.6));
-                iconSize = Math.max(12, iconSize);
-                const iconY = hasText ? box.cy - safeH * 0.19 : box.cy;
+                const fit = fitIconToPoly(poly, box, center, hasText);
+                const iconSize = fit.size;
+                const iconY = fit.centerY;
                 const iconUse = document.createElementNS(svgNS, 'use');
                 iconUse.setAttribute('class', 'res-icon');
                 iconUse.setAttribute('href', '#res-icon-' + iconKey);
-                iconUse.setAttribute('x', box.cx - iconSize / 2);
+                iconUse.setAttribute('x', center.x - iconSize / 2);
                 iconUse.setAttribute('y', iconY - iconSize / 2);
                 iconUse.setAttribute('width', iconSize);
                 iconUse.setAttribute('height', iconSize);
@@ -482,12 +604,12 @@
                 if (rest) lines[lines.length - 1] = lines[lines.length - 1].replace(/.$/, '…');
                 const lineH = fontSize * 1.14;
                 const totalH = lines.length * lineH + 6;
-                let textCenterY = hasIcon ? box.cy + safeH * 0.22 : box.cy;
-                textCenterY = Math.max(box.cy - safeH / 2 + totalH / 2 + 1,
-                                       Math.min(box.cy + safeH / 2 - totalH / 2 - 1, textCenterY));
+                let textCenterY = hasIcon ? center.y + safeH * 0.22 : center.y;
+                textCenterY = Math.max(center.y - safeH / 2 + totalH / 2 + 1,
+                                       Math.min(center.y + safeH / 2 - totalH / 2 - 1, textCenterY));
                 const bgWidth = Math.min(maxW, Math.max(...lines.map(l => l.length)) * fontSize * 0.6 + 10);
                 const rect = document.createElementNS(svgNS, 'rect');
-                rect.setAttribute('x', box.cx - bgWidth / 2);
+                rect.setAttribute('x', center.x - bgWidth / 2);
                 rect.setAttribute('y', textCenterY - totalH / 2);
                 rect.setAttribute('width', bgWidth);
                 rect.setAttribute('height', totalH);
@@ -497,14 +619,14 @@
                 rect.setAttribute('class', 'res-label-bg');
                 const text = document.createElementNS(svgNS, 'text');
                 text.setAttribute('class', 'res-label-text');
-                text.setAttribute('x', box.cx);
+                text.setAttribute('x', center.x);
                 text.setAttribute('y', textCenterY - totalH / 2 + 3 + fontSize * 0.82);
                 text.setAttribute('text-anchor', 'middle');
                 text.setAttribute('font-size', fontSize);
                 text.setAttribute('fill', textColor(block.color || '#ff8c1a'));
                 lines.forEach((line, i) => {
                     const tspan = document.createElementNS(svgNS, 'tspan');
-                    tspan.setAttribute('x', box.cx);
+                    tspan.setAttribute('x', center.x);
                     if (i > 0) tspan.setAttribute('dy', lineH);
                     const natural = line.length * fontSize * 0.6;
                     if (natural > maxW) {
@@ -519,15 +641,16 @@
                 labelGroup.appendChild(text);
                 g.appendChild(labelGroup);
                 const textBox = text.getBBox();
-                const labelW = Math.max(textBox.width, bgWidth);
-                const labelH = Math.max(textBox.height, totalH);
-                const fitScale = Math.min(1, safeW / Math.max(1, labelW), safeH / Math.max(1, labelH));
+                const lx = Math.min(center.x - bgWidth / 2, textBox.x);
+                const ly = Math.min(textCenterY - totalH / 2, textBox.y);
+                const lx2 = Math.max(center.x + bgWidth / 2, textBox.x + textBox.width);
+                const ly2 = Math.max(textCenterY + totalH / 2, textBox.y + textBox.height);
+                const fitScale = fitLabelToPoly(poly, box, center, lx, ly, lx2 - lx, ly2 - ly);
                 if (fitScale < 1) {
                     labelGroup.setAttribute('transform',
-                        'translate(' + box.cx + ' ' + box.cy + ') scale(' + fitScale + ') translate(' + (-box.cx) + ' ' + (-box.cy) + ')');
+                        'translate(' + center.x + ' ' + center.y + ') scale(' + fitScale + ') translate(' + (-center.x) + ' ' + (-center.y) + ')');
                 }
             }
-            svg.appendChild(g);
         });
         renderTeamNotes();
     }
@@ -580,6 +703,29 @@
 
     let selectedTeamId = null;
     let teamDrag = null;
+
+    function addTeamAt(x, y, color) {
+        let number = 1;
+        state.notes.forEach(n => {
+            const m = /(\d+)/.exec(n.title || '');
+            if (m) number = Math.max(number, Number(m[1]) + 1);
+        });
+        const note = {
+            id: 'team' + Date.now() + Math.random().toString(16).slice(2, 6),
+            title: 'Команда ' + number,
+            text: '',
+            color: color || '#ff8c1a',
+            x: Math.max(2, Math.min(600, x - 95)),
+            y: Math.max(2, Math.min(470, y - 25)),
+        };
+        state.notes.push(note);
+        selectedTeamId = note.id;
+        selectedIndex = null;
+        renderMap();
+        syncTeamPanel();
+        setStatus('Команда добавлена. Не забудьте сохранить карту.');
+        return note;
+    }
 
     function pointInSvg(event) {
         const pt = svg.createSVGPoint();
@@ -726,6 +872,29 @@
         });
     }
 
+    if (window.RES_CAN_EDIT) {
+        svg.addEventListener('dragover', e => {
+            const types = Array.from(e.dataTransfer.types || []);
+            if (types.includes('application/x-res-team')) e.preventDefault();
+        });
+        svg.addEventListener('drop', e => {
+            const color = e.dataTransfer.getData('application/x-res-team');
+            if (!color) return;
+            e.preventDefault();
+            const p = pointInSvg(e);
+            addTeamAt(p.x, p.y, color);
+        });
+        svg.addEventListener('click', e => {
+            if (!pendingTeam) return;
+            if (e.target.closest && e.target.closest('.team-note')) return;
+            const p = pointInSvg(e);
+            const color = (document.getElementById('newTeamColor') || {}).value || '#ff8c1a';
+            pendingTeam = false;
+            renderToolbar();
+            addTeamAt(p.x, p.y, color);
+        });
+    }
+
     document.querySelectorAll('.res-tab').forEach(btn => {
         btn.addEventListener('click', () => {
             document.querySelectorAll('.res-tab').forEach(b => b.classList.toggle('active', b === btn));
@@ -763,23 +932,8 @@
             renderMap(); syncPanel(); setStatus('Блок очищен. Не забудьте сохранить.');
         });
         document.getElementById('addTeamBtn').addEventListener('click', () => {
-            let number = 1;
-            state.notes.forEach(n => {
-                const m = /(\d+)/.exec(n.title || '');
-                if (m) number = Math.max(number, Number(m[1]) + 1);
-            });
-            const note = {
-                id: 'team' + Date.now() + Math.random().toString(16).slice(2, 6),
-                title: 'Команда ' + number,
-                text: '',
-                color: '#ff8c1a',
-                x: 40 + (state.notes.length % 4) * 160,
-                y: 30 + Math.floor(state.notes.length / 4) * 90,
-            };
-            state.notes.push(note);
-            selectedTeamId = note.id;
-            selectedIndex = null;
-            renderMap(); syncPanel(); syncTeamPanel(); setStatus('Не забудьте сохранить карту.');
+            const color = (document.getElementById('newTeamColor') || {}).value || '#ff8c1a';
+            addTeamAt(120 + (state.notes.length % 4) * 150, 60 + Math.floor(state.notes.length / 4) * 90, color);
         });
         document.getElementById('teamTitle').addEventListener('input', e => {
             const note = state.notes.find(n => n.id === selectedTeamId);
