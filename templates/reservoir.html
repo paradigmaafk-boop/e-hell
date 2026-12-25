@@ -173,47 +173,67 @@
         .map-status { color: #9ee6b3; font-size: 0.78rem; }
         .map-status.error { color: #ff9a87; }
 
-        /* Жидкое стекло */
+        /* Жидкое стекло — прозрачное и «мокрое» */
         .map-card, .map-toolbar, .side-panel, .team-list-row, .map-legend-chip, .res-tabs {
+            position: relative;
+            overflow: hidden;
             background:
-                linear-gradient(145deg, rgba(255,255,255,0.18), rgba(255,255,255,0.06) 42%, rgba(255,255,255,0.02) 78%),
-                rgba(24,12,4,0.32);
-            border: 1px solid rgba(255,255,255,0.26);
+                linear-gradient(150deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0.07) 24%, rgba(255,255,255,0.015) 55%, rgba(255,255,255,0.09) 100%),
+                rgba(20,10,3,0.12);
+            border: 1px solid rgba(255,255,255,0.34);
             box-shadow:
-                0 12px 32px rgba(18,8,0,0.26),
-                inset 0 1px 0 rgba(255,255,255,0.5),
-                inset 0 -1px 0 rgba(255,255,255,0.08);
-            backdrop-filter: blur(14px) saturate(1.3);
-            -webkit-backdrop-filter: blur(14px) saturate(1.3);
+                0 10px 26px rgba(18,8,0,0.16),
+                inset 0 1px 0 rgba(255,255,255,0.72),
+                inset 0 -1px 0 rgba(255,255,255,0.14),
+                inset 1px 0 0 rgba(255,255,255,0.24);
+            backdrop-filter: blur(7px) saturate(1.45) brightness(1.08);
+            -webkit-backdrop-filter: blur(7px) saturate(1.45) brightness(1.08);
+        }
+        .map-card::after, .map-toolbar::after, .side-panel::after, .res-tabs::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            background:
+                linear-gradient(112deg,
+                    rgba(255,255,255,0.55) 0%,
+                    rgba(255,255,255,0.16) 14%,
+                    rgba(255,255,255,0.02) 30%,
+                    rgba(255,255,255,0.0) 58%,
+                    rgba(255,255,255,0.20) 100%);
+            opacity: 0.75;
+            mix-blend-mode: screen;
         }
         .map-card {
             background:
-                linear-gradient(140deg, rgba(255,255,255,0.22), rgba(255,255,255,0.04) 55%),
-                rgba(237,217,168,0.35);
-            border-color: rgba(255,255,255,0.42);
+                linear-gradient(140deg, rgba(255,255,255,0.14), rgba(255,255,255,0.02) 52%),
+                rgba(237,217,168,0.12);
+            border-color: rgba(255,255,255,0.5);
         }
-        .map-toolbar { border-color: rgba(255,255,255,0.22); }
+        .map-toolbar { border-color: rgba(255,255,255,0.3); }
         .icon-btn {
             background:
-                linear-gradient(150deg, rgba(255,255,255,0.16), rgba(255,255,255,0.04) 60%),
-                rgba(20,10,3,0.35);
-            border-color: rgba(255,255,255,0.22);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.28);
+                linear-gradient(155deg, rgba(255,255,255,0.28), rgba(255,255,255,0.05) 46%, rgba(255,255,255,0.12)),
+                rgba(20,10,3,0.14);
+            border-color: rgba(255,255,255,0.34);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.55);
         }
-        .side-panel { border-color: rgba(255,255,255,0.24); }
-        .res-tab { border-color: rgba(255,255,255,0.14); }
+        .side-panel { border-color: rgba(255,255,255,0.32); }
+        .res-tab { border-color: rgba(255,255,255,0.2); background: rgba(20,10,3,0.1); }
         .res-tab.active {
             background:
-                linear-gradient(145deg, rgba(255,255,255,0.22), rgba(255,255,255,0.06)),
-                rgba(255,69,0,0.18);
-            border-color: rgba(255,255,255,0.32);
+                linear-gradient(145deg, rgba(255,255,255,0.34), rgba(255,255,255,0.08)),
+                rgba(255,69,0,0.16);
+            border-color: rgba(255,255,255,0.46);
         }
-        .map-legend-chip { color: #f3e3c4; }
-        .team-list-row { border-color: rgba(255,255,255,0.18); }
-        .team-list-row.active { border-color: rgba(255,255,255,0.42); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.22); }
+        .map-legend-chip { color: #f7ead0; background: rgba(20,10,3,0.12); }
+        .team-list-row { border-color: rgba(255,255,255,0.26); background: rgba(20,10,3,0.12); }
+        .team-list-row.active { border-color: rgba(255,255,255,0.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.32); }
         @media (prefers-reduced-transparency: reduce) {
             .map-card, .map-toolbar, .side-panel, .team-list-row, .map-legend-chip, .res-tabs {
                 backdrop-filter: none; -webkit-backdrop-filter: none;
+                background: rgba(20,10,3,0.82);
             }
         }
 
@@ -785,10 +805,11 @@
                 <path d="M40 0H0V40" fill="none" stroke="#b99a63" stroke-width="0.6" opacity="0.28"/>
             </pattern>
             <linearGradient id="resGlassSheen" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
-                <stop offset="34%" stop-color="#ffffff" stop-opacity="0.12"/>
-                <stop offset="62%" stop-color="#ffffff" stop-opacity="0.02"/>
-                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.18"/>
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.62"/>
+                <stop offset="8%" stop-color="#ffffff" stop-opacity="0.18"/>
+                <stop offset="22%" stop-color="#ffffff" stop-opacity="0.03"/>
+                <stop offset="55%" stop-color="#ffffff" stop-opacity="0.0"/>
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.26"/>
             </linearGradient>
             <radialGradient id="resGlassGlow" cx="30%" cy="18%" r="60%">
                 <stop offset="0%" stop-color="#ffffff" stop-opacity="0.42"/>
@@ -860,9 +881,12 @@
         glassLayer.setAttribute('class', 'res-glass');
         glassLayer.setAttribute('style', 'mix-blend-mode: screen;');
         glassLayer.innerHTML = `
-            <rect x="3" y="3" width="794" height="538" rx="12" fill="url(#resGlassSheen)" opacity="0.22"/>
-            <ellipse cx="235" cy="130" rx="250" ry="120" fill="url(#resGlassGlow)" opacity="0.55"/>
-            <rect x="6" y="6" width="788" height="532" rx="10" fill="none" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.2"/>
+            <rect x="3" y="3" width="794" height="538" rx="12" fill="url(#resGlassSheen)" opacity="0.12"/>
+            <ellipse cx="215" cy="118" rx="220" ry="88" fill="url(#resGlassGlow)" opacity="0.38"/>
+            <ellipse cx="188" cy="96" rx="128" ry="16" fill="#ffffff" opacity="0.34" transform="rotate(-14 188 96)"/>
+            <ellipse cx="282" cy="132" rx="74" ry="8" fill="#ffffff" opacity="0.26" transform="rotate(-14 282 132)"/>
+            <ellipse cx="596" cy="424" rx="180" ry="86" fill="url(#resGlassGlow)" opacity="0.22"/>
+            <rect x="6" y="6" width="788" height="532" rx="10" fill="none" stroke="#ffffff" stroke-opacity="0.38" stroke-width="1.3"/>
         `;
         svg.appendChild(glassLayer);
 
