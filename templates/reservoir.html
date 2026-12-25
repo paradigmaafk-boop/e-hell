@@ -197,95 +197,6 @@
         .map-status { color: #9ee6b3; font-size: 0.78rem; }
         .map-status.error { color: #ff9a87; }
 
-        /* Liquid Glass в духе iOS: плотное прозрачное стекло со светящейся кромкой */
-        .map-card, .map-toolbar, .side-panel, .team-list-row, .map-legend-chip, .res-tabs {
-            position: relative;
-            overflow: hidden;
-            background:
-                linear-gradient(135deg,
-                    rgba(255,255,255,0.17) 0%,
-                    rgba(255,255,255,0.07) 38%,
-                    rgba(255,255,255,0.045) 66%,
-                    rgba(255,255,255,0.12) 100%);
-            border: 0.5px solid rgba(255,255,255,0.42);
-            box-shadow:
-                0 18px 44px rgba(8,4,0,0.26),
-                0 2px 8px rgba(8,4,0,0.14),
-                inset 0 1px 0 rgba(255,255,255,0.72),
-                inset 0 -1px 0 rgba(255,255,255,0.16),
-                inset 1px 0 0 rgba(255,255,255,0.24),
-                inset -1px 0 0 rgba(255,255,255,0.14);
-            backdrop-filter: blur(24px) saturate(185%) brightness(1.04);
-            -webkit-backdrop-filter: blur(24px) saturate(185%) brightness(1.04);
-        }
-        .map-card::before, .map-toolbar::before, .side-panel::before, .res-tabs::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            border-radius: inherit;
-            pointer-events: none;
-            background:
-                radial-gradient(120% 85% at 10% -12%, rgba(255,255,255,0.6), rgba(255,255,255,0) 44%),
-                radial-gradient(85% 65% at 104% 116%, rgba(255,255,255,0.26), rgba(255,255,255,0) 58%);
-            mix-blend-mode: screen;
-            opacity: 0.85;
-        }
-        .map-card::after, .map-toolbar::after, .side-panel::after, .res-tabs::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            border-radius: inherit;
-            pointer-events: none;
-            background:
-                linear-gradient(155deg,
-                    rgba(255,255,255,0.5) 0%,
-                    rgba(255,255,255,0.06) 13%,
-                    rgba(255,255,255,0.0) 34%,
-                    rgba(255,255,255,0.0) 70%,
-                    rgba(255,255,255,0.3) 100%);
-            mix-blend-mode: overlay;
-            opacity: 0.65;
-        }
-        .map-card {
-            background:
-                linear-gradient(135deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04) 55%, rgba(255,255,255,0.1));
-            border-color: rgba(255,255,255,0.5);
-        }
-        .icon-btn {
-            background: linear-gradient(140deg, rgba(255,255,255,0.2), rgba(255,255,255,0.06) 55%, rgba(255,255,255,0.12));
-            border: 0.5px solid rgba(255,255,255,0.4);
-            box-shadow:
-                inset 0 1px 0 rgba(255,255,255,0.62),
-                0 4px 12px rgba(8,4,0,0.16);
-            backdrop-filter: blur(14px) saturate(170%);
-            -webkit-backdrop-filter: blur(14px) saturate(170%);
-        }
-        .res-tab { border-color: rgba(255,255,255,0.2); }
-        .res-tab.active {
-            background: linear-gradient(140deg, rgba(255,255,255,0.3), rgba(255,69,0,0.16) 60%, rgba(255,255,255,0.12));
-            border-color: rgba(255,255,255,0.62);
-        }
-        .map-legend-chip { color: #f7ead0; }
-        .team-list-row.active {
-            border-color: rgba(255,255,255,0.65);
-            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.34), 0 4px 14px rgba(8,4,0,0.18);
-        }
-        @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-            .map-card, .map-toolbar, .side-panel, .team-list-row, .map-legend-chip, .res-tabs {
-                background: linear-gradient(180deg, rgba(30,16,6,0.94), rgba(10,5,2,0.9));
-            }
-        }
-        @media (prefers-reduced-transparency: reduce) {
-            .map-card, .map-toolbar, .side-panel, .team-list-row, .map-legend-chip, .res-tabs {
-                backdrop-filter: none; -webkit-backdrop-filter: none;
-                background: linear-gradient(180deg, rgba(30,16,6,0.96), rgba(10,5,2,0.94));
-            }
-            .map-card::before, .map-toolbar::before, .side-panel::before, .res-tabs::before,
-            .map-card::after, .map-toolbar::after, .side-panel::after, .res-tabs::after {
-                display: none;
-            }
-        }
-
         @media (max-width: 900px) {
             .map-editor-grid { grid-template-columns: 1fr; }
             .side-panel { order: -1; }
@@ -853,23 +764,6 @@
             <pattern id="resGrid" width="40" height="40" patternUnits="userSpaceOnUse">
                 <path d="M40 0H0V40" fill="none" stroke="#b99a63" stroke-width="0.6" opacity="0.28"/>
             </pattern>
-            <linearGradient id="resGlassSheen" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.3"/>
-                <stop offset="8%" stop-color="#ffffff" stop-opacity="0.08"/>
-                <stop offset="22%" stop-color="#ffffff" stop-opacity="0.01"/>
-                <stop offset="55%" stop-color="#ffffff" stop-opacity="0.0"/>
-                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.12"/>
-            </linearGradient>
-            <radialGradient id="resGlassGlow" cx="30%" cy="18%" r="60%">
-                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.42"/>
-                <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-            </radialGradient>
-            <linearGradient id="resGlassRim" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
-                <stop offset="26%" stop-color="#ffffff" stop-opacity="0.28"/>
-                <stop offset="58%" stop-color="#ffffff" stop-opacity="0.12"/>
-                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.62"/>
-            </linearGradient>
         `;
         svg.appendChild(defs);
 
@@ -929,19 +823,6 @@
             <text x="756" y="32" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="700" fill="#6b4a28">С</text>
         `;
         svg.appendChild(compass);
-
-        const glassLayer = document.createElementNS(svgNS, 'g');
-        glassLayer.setAttribute('pointer-events', 'none');
-        glassLayer.setAttribute('class', 'res-glass');
-        glassLayer.setAttribute('style', 'mix-blend-mode: normal;');
-        glassLayer.innerHTML = `
-            <rect x="3" y="3" width="794" height="538" rx="14" fill="url(#resGlassSheen)" opacity="0.06"/>
-            <ellipse cx="210" cy="112" rx="205" ry="76" fill="url(#resGlassGlow)" opacity="0.16"/>
-            <ellipse cx="186" cy="92" rx="132" ry="11" fill="#ffffff" opacity="0.2" transform="rotate(-15 186 92)"/>
-            <ellipse cx="284" cy="128" rx="66" ry="5" fill="#ffffff" opacity="0.12" transform="rotate(-15 284 128)"/>
-            <rect x="6" y="6" width="788" height="532" rx="12" fill="none" stroke="url(#resGlassRim)" stroke-width="1.6"/>
-        `;
-        svg.appendChild(glassLayer);
 
         const targetTeams = new Map();
         state.notes.forEach(note => {
