@@ -10,27 +10,22 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
     <style>
-        .res-tabs {
-            display: flex; gap: 0.4rem; margin: 0.9rem 0 1rem;
-            padding: 0.35rem; border: 1px solid rgba(255,184,0,0.24); border-radius: 13px;
-            background: linear-gradient(180deg, rgba(40,20,8,0.72), rgba(8,3,1,0.82));
-        }
+        .res-tabs { display: flex; gap: 0.55rem; flex-wrap: wrap; margin: 1rem 0; }
         .res-tab {
-            flex: 1; padding: 0.65rem 0.8rem; border: 1px solid transparent; border-radius: 9px;
-            background: transparent; color: #a98f72; font: inherit; font-size: 0.82rem;
-            font-weight: 700; letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+            padding: 0.55rem 1rem; border: 1px solid var(--line); border-radius: 8px;
+            background: transparent; color: var(--muted); font: inherit; font-size: 0.85rem;
+            font-weight: 600; cursor: pointer;
         }
         .res-tab.active {
-            color: #fff3cd; border-color: rgba(255,184,0,0.4);
-            background: linear-gradient(135deg, rgba(255,69,0,0.26), rgba(255,160,20,0.1));
+            border-color: var(--accent); color: var(--accent-warm); background: rgba(255,69,0,0.1);
         }
         .res-pane[hidden] { display: none; }
 
         .res-info {
             display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
             padding: 0.9rem 1.1rem; margin-bottom: 1rem;
-            border: 1px solid rgba(255,184,0,0.28); border-radius: 12px;
-            background: linear-gradient(180deg, rgba(35,16,6,0.85), rgba(10,4,2,0.9));
+            border: 1px solid var(--line); border-radius: 12px;
+            background: rgba(10,5,3,0.55);
         }
         .res-info-date { font-family: 'Forum', serif; font-size: 1.15rem; color: var(--accent-warm); }
         .res-info-note { color: var(--muted); font-size: 0.78rem; }
@@ -77,7 +72,7 @@
         .icon-btn {
             display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0.2rem;
             width: 96px; min-height: 74px; padding: 0.4rem 0.3rem 0.45rem; border: 1px solid var(--line); border-radius: 9px;
-            background: rgba(10,5,3,0.62); color: var(--muted); font: inherit; font-size: 0.58rem;
+            background: rgba(10,5,3,0.55); color: var(--muted); font: inherit; font-size: 0.58rem;
             cursor: grab; text-align: center; line-height: 1.18; overflow: hidden;
         }
         .icon-btn:hover, .icon-btn.active { border-color: var(--accent); color: var(--accent-warm); background: rgba(255,69,0,0.12); }
@@ -109,7 +104,7 @@
         .team-list { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.5rem 0 0.75rem; max-height: 320px; overflow-y: auto; }
         .team-list-row {
             display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.6rem 0.65rem;
-            border: 1px solid var(--line-soft); border-radius: 9px; background: rgba(10,5,3,0.35);
+            border: 1px solid var(--line-soft); border-radius: 9px; background: rgba(10,5,3,0.55);
             cursor: pointer; min-height: 64px;
         }
         .team-list-row:hover { border-color: var(--accent); }
@@ -133,7 +128,7 @@
 
         .side-panel {
             border: 1px solid var(--line); border-radius: 12px; padding: 0.85rem;
-            background: linear-gradient(180deg, rgba(30,14,6,0.8), rgba(8,3,1,0.9));
+            background: rgba(10,5,3,0.55);
         }
         .side-panel h3 { font-family: 'Forum', serif; font-size: 1rem; color: var(--accent-warm); margin: 0 0 0.6rem; font-weight: 400; }
         .field-row { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.6rem; }
@@ -187,7 +182,7 @@
         }
         .map-legend-chip {
             display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.6rem;
-            border: 1px solid var(--line); border-radius: 999px; background: rgba(10,5,3,0.45);
+            border: 1px solid var(--line); border-radius: 999px; background: rgba(10,5,3,0.55);
             font-size: 0.75rem; color: var(--muted); cursor: default;
         }
         .map-legend-chip .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.3); }
