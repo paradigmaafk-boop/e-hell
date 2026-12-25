@@ -75,14 +75,18 @@
             border: 1px solid var(--line); border-radius: 12px; background: rgba(10,5,3,0.55);
         }
         .icon-btn {
-            display: inline-flex; flex-direction: column; align-items: center; gap: 0.15rem;
-            width: 78px; padding: 0.4rem 0.25rem; border: 1px solid var(--line); border-radius: 9px;
-            background: rgba(10,5,3,0.62); color: var(--muted); font: inherit; font-size: 0.6rem;
-            cursor: grab; text-align: center; line-height: 1.2;
+            display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0.2rem;
+            width: 96px; min-height: 74px; padding: 0.4rem 0.3rem 0.45rem; border: 1px solid var(--line); border-radius: 9px;
+            background: rgba(10,5,3,0.62); color: var(--muted); font: inherit; font-size: 0.58rem;
+            cursor: grab; text-align: center; line-height: 1.18; overflow: hidden;
         }
         .icon-btn:hover, .icon-btn.active { border-color: var(--accent); color: var(--accent-warm); background: rgba(255,69,0,0.12); }
-        .icon-btn .icon-svg { width: 26px; height: 26px; color: #ffcf7a; }
+        .icon-btn .icon-svg { width: 26px; height: 26px; color: #ffcf7a; flex-shrink: 0; }
         .icon-btn .icon-svg use { color: inherit; }
+        .icon-btn .icon-label {
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            overflow: hidden; overflow-wrap: anywhere; word-break: break-word;
+        }
         .toolbar-color-label {
             display: inline-flex; align-items: center; gap: 0.35rem;
             color: var(--dim); font-size: 0.72rem;
@@ -673,7 +677,8 @@
             btn.className = 'icon-btn' + (pendingIcon === icon.key ? ' active' : '');
             btn.draggable = true;
             btn.dataset.icon = icon.key;
-            btn.innerHTML = '<svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#res-icon-' + icon.key + '"></use></svg><span>' + icon.name + '</span>';
+            btn.innerHTML = '<svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#res-icon-' + icon.key + '"></use></svg><span class="icon-label">' + icon.name + '</span>';
+            btn.title = icon.name;
             btn.addEventListener('dragstart', e => {
                 e.dataTransfer.setData('text/plain', icon.key);
                 e.dataTransfer.effectAllowed = 'copy';
@@ -689,7 +694,8 @@
         teamBtn.className = 'icon-btn' + (pendingTeam ? ' active' : '');
         teamBtn.draggable = true;
         teamBtn.dataset.team = '1';
-        teamBtn.innerHTML = '<svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#res-icon-team"></use></svg><span>Команда</span>';
+        teamBtn.innerHTML = '<svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#res-icon-team"></use></svg><span class="icon-label">Команда</span>';
+        teamBtn.title = 'Перетащите на карту, чтобы создать команду';
         teamBtn.addEventListener('dragstart', e => {
             const color = (document.getElementById('newTeamColor') || {}).value || '#ff8c1a';
             e.dataTransfer.setData('application/x-res-team', color);
