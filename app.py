@@ -1383,7 +1383,10 @@ def reservoir_auto_assignments(game_date, signups=None):
     if many:
         groups['sujetolog'].append(many[0])
         used.add(many[0]['user_id'])
-        for player in many[1:5]:
+        # В лужи идут игроки с телепортами и самым маленьким БМ.
+        luzhi_candidates = [p for p in many[1:] if p['user_id'] not in used]
+        luzhi_candidates.sort(key=lambda p: (p['bm'] is None, p['bm'] if p['bm'] is not None else 0))
+        for player in luzhi_candidates[:4]:
             groups['luzhi'].append(player)
             used.add(player['user_id'])
     else:
@@ -1414,18 +1417,47 @@ def reservoir_auto_assignments(game_date, signups=None):
     return groups, bool(players)
 
 
+def _reservoir_note_group(note):
+    group = (note.get('group') or '').strip()
+    if group in RESERVOIR_GROUP_COLORS:
+        return group
+    title = (note.get('title') or '').lower()
+    if 'суетолог' in title:
+        return 'sujetolog'
+    if 'луж' in title:
+        return 'luzhi'
+    if 'резерв' in title:
+        return 'reserve'
+    match = re.search(r'команд\w*\s*([1-4])', title)
+    if match:
+        return 'team' + match.group(1)
+    return ''
+
+
 def maybe_auto_distribute_reservoir(game_date, force=False):
-    """Пересчитывает и записывает распределение в таблички на карте."""
+    """Пересчитывает и записывает распределение в существующие таблички карты."""
     state = get_reservoir_auto_state()
     if not isinstance(state, dict):
         state = {}
     if state.get('week_key') != game_date:
         state = {'week_key': game_date, 'disabled': False, 'last_run': '', 'signature': ''}
+
+    data = get_reservoir_map_data()
+    notes = data.get('notes') or []
+
+    # Убираем таблички, которые создало автораспределение раньше:
+    # дальше используем только те, что уже были на карте.
+    cleaned = [n for n in notes if not str(n.get('id') or '').startswith('auto-')]
+    if len(cleaned) != len(notes):
+        notes = cleaned
+        data['notes'] = notes
+        save_reservoir_map_data(data)
+
     if state.get('disabled'):
         return False
 
     signups = get_reservoir_signups(game_date)
-    signature = 'v2|' + '|'.join(
+    signature = 'v3|' + '|'.join(
         '%s:%s:%s:%s' % (row[1], row[6] or '', row[7] or 0, row[5] or '')
         for row in signups
     )
@@ -1439,37 +1471,32 @@ def maybe_auto_distribute_reservoir(game_date, force=False):
             pass
 
     groups, has_players = reservoir_auto_assignments(game_date, signups)
-    data = get_reservoir_map_data()
-    notes = data.get('notes') or []
-    by_group = {}
-    for note in notes:
-        group = (note.get('group') or '').strip()
-        if group and group not in by_group:
-            by_group[group] = note
 
-    for group, color in RESERVOIR_GROUP_COLORS.items():
-        note = by_group.get(group)
-        x, y, w, h = RESERVOIR_GROUP_POSITIONS[group]
+    assigned = {}
+    for note in notes:
+        group = _reservoir_note_group(note)
+        if group and group not in assigned:
+            assigned[group] = note
+
+    unfilled = [g for g in ('team1', 'team2', 'team3', 'team4', 'sujetolog', 'luzhi', 'reserve')
+                if g not in assigned]
+    for note in notes:
+        if note in assigned.values():
+            continue
+        if not unfilled:
+            break
+        assigned[unfilled.pop(0)] = note
+
+    for group in RESERVOIR_GROUP_COLORS:
+        note = assigned.get(group)
         if not note:
-            note = {
-                'id': 'auto-' + group,
-                'title': RESERVOIR_GROUP_TITLES[group],
-                'text': '',
-                'color': color,
-                'target': '',
-                'group': group,
-                'x': x, 'y': y, 'w': w, 'h': h,
-            }
-            notes.append(note)
-        if not note.get('title'):
-            note['title'] = RESERVOIR_GROUP_TITLES[group]
+            continue
         players = groups.get(group) or []
-        note['text'] = '\n'.join(p['nickname'] for p in players) if has_players else ''
+        note['text'] = ', '.join(p['nickname'] for p in players) if has_players else ''
         if players:
             needed = 46 + len(players) * 15
-            note['h'] = max(float(note.get('h') or h), min(320, needed))
-        if group.startswith('team'):
-            note['target'] = note.get('target') or ''
+            note['h'] = max(float(note.get('h') or 70), min(320, needed))
+
     data['notes'] = notes
     save_reservoir_map_data(data)
 
