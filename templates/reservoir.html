@@ -29,10 +29,6 @@
         }
         .res-info-date { font-family: 'Forum', serif; font-size: 1.15rem; color: var(--accent-warm); }
         .res-info-note { color: var(--muted); font-size: 0.78rem; }
-        .res-signup-timer {
-            margin-top: 0.35rem; color: var(--accent-warm); font-size: 0.82rem; font-weight: 700;
-            font-variant-numeric: tabular-nums;
-        }
         .res-info-actions { margin-left: auto; display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
         .res-table-wrap { border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; margin-top: 1rem; }
@@ -364,11 +360,6 @@
             <div>
                 <div class="res-info-date" id="gameDateLabel">{{ game_date }}</div>
                 <div class="res-info-note">Игра каждое воскресенье в 14:00. Играют 30 человек по БМ, резерв — до 10. Заявки обнуляются в понедельник в 01:00, приём заявок закрывается в пятницу в 18:00.</div>
-                {% if is_linked %}
-                <div class="res-signup-timer" id="signupTimer" data-seconds="{{ signup_seconds_left }}">
-                    {% if signup_open %}Подача заявок закроется через --:--{% else %}Приём заявок закрыт{% endif %}
-                </div>
-                {% endif %}
             </div>
             <div class="res-info-actions">
                 {% if is_linked %}
@@ -563,28 +554,6 @@
                 if (signupForm) signupForm.submit();
             });
         });
-    }
-
-    const timerEl = document.getElementById('signupTimer');
-    if (timerEl) {
-        let secondsLeft = parseInt(timerEl.dataset.seconds || '0', 10);
-        const renderTimer = () => {
-            if (secondsLeft <= 0) {
-                timerEl.textContent = 'Приём заявок закрыт';
-                return;
-            }
-            const hours = Math.floor(secondsLeft / 3600);
-            const minutes = Math.floor((secondsLeft % 3600) / 60);
-            timerEl.textContent = 'Подача заявок закроется через ' +
-                String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0');
-        };
-        renderTimer();
-        if (secondsLeft > 0) {
-            setInterval(() => {
-                secondsLeft = Math.max(0, secondsLeft - 1);
-                renderTimer();
-            }, 1000);
-        }
     }
 
     const MAP_POLYGONS = [

@@ -1561,7 +1561,6 @@ def reservoir():
     maybe_auto_distribute_reservoir(game_date)
     auto_state = get_reservoir_auto_state() or {}
     deadline = reservoir_signup_deadline(game_date)
-    seconds_left = max(0, int((deadline - _now_msk()).total_seconds())) if deadline else 0
     return render_template(
         'reservoir.html',
         game_date=game_date,
@@ -1569,7 +1568,6 @@ def reservoir():
         my_signup=has_reservoir_signup(game_date, session['user_id']),
         signup_open=reservoir_signups_open(),
         signup_deadline=deadline.strftime('%d.%m %H:%M') if deadline else '',
-        signup_seconds_left=seconds_left,
         is_linked=bool(linked_nickname),
         linked_nickname=linked_nickname,
         is_admin=is_admin(),
