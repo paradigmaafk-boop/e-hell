@@ -76,6 +76,7 @@
                 padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: 8px;
                 background: rgba(10,5,3,0.8); color: var(--text); font: inherit; margin-bottom: 0.45rem;
             }
+            .alliance-hint { color: var(--dim); font-size: 0.7rem; line-height: 1.4; }
         </style>
 
         <form method="POST" autocomplete="off" id="registerForm">
@@ -98,6 +99,7 @@
                 </select>
                 <input type="text" id="alliance" name="alliance" required autocomplete="off"
                        maxlength="3" placeholder="или введите 3 буквы, например HEL" pattern="[A-Za-z]{3}">
+                <span class="alliance-hint">HEL — основной союз. Чтобы привязаться к нему, нажмите «Продолжить как игрок HEL».</span>
             </div>
             <div class="register-actions">
                 <button type="submit" class="btn btn-primary" name="action" value="hel">Продолжить как игрок HEL</button>

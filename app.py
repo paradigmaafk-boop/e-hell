@@ -1106,6 +1106,9 @@ def register():
         if action == 'hel' and alliance.upper() != 'HEL':
             flash('Для входа как игрок HEL укажите аббревиатуру HEL или выберите «другой союз».')
             return redirect(url_for('register'))
+        if action != 'hel' and alliance.upper() == 'HEL':
+            flash('Чтобы привязаться к HEL, нажмите «Продолжить как игрок HEL».')
+            return redirect(url_for('register'))
         if action != 'hel' and action != 'other':
             action = 'hel'
 
@@ -1786,14 +1789,19 @@ def alliance_distribution_payload(groups):
 def api_alliances():
     return jsonify({
         'success': True,
-        'alliances': [{'abbr': a['abbr'], 'name': a['name']} for a in list_alliances()],
+        'alliances': [
+            {'abbr': a['abbr'], 'name': a['name']}
+            for a in list_alliances()
+            if (a['abbr'] or '').upper() != 'HEL'
+        ],
     })
 
 
 @app.route('/reservoir/alliances')
 @login_required
 def reservoir_alliances():
-    return render_template('alliances.html', alliances=list_alliances())
+    alliances = [a for a in list_alliances() if (a['abbr'] or '').upper() != 'HEL']
+    return render_template('alliances.html', alliances=alliances)
 
 
 @app.route('/reservoir/alliances/new', methods=['GET', 'POST'])
@@ -1804,6 +1812,9 @@ def reservoir_alliance_new():
         name = (request.form.get('name') or '').strip()
         if not re.fullmatch(r'[A-Za-z]{3}', abbr):
             flash('Аббревиатура союза должна состоять ровно из 3 латинских букв.')
+            return redirect(url_for('reservoir_alliance_new'))
+        if abbr == 'HEL':
+            flash('HEL — основной союз, создавать его не нужно. Он доступен в разделе «Резервуар».')
             return redirect(url_for('reservoir_alliance_new'))
         if len(name) < 2 or len(name) > 60:
             flash('Название союза — от 2 до 60 символов.')
