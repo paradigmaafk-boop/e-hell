@@ -28,7 +28,6 @@
     <header class="header">
         <a href="/" class="brand"><div class="brand-text"><span class="brand-name">[HEL] Ацкое Пламя</span></div></a>
         <div class="header-right">
-            <a href="/reservoir/alliances" class="link-btn header-link">Все союзы</a>
             <a href="/reservoir" class="link-btn header-link">Резервуар</a>
         </div>
     </header>
@@ -37,7 +36,6 @@
         <a href="/rating/total"><span class="nav-full">Рейтинги</span><span class="nav-short">Рейтинги</span></a>
         <a href="/state"><span class="nav-full">Карты</span><span class="nav-short">Карты</span></a>
         <a href="/reservoir"><span class="nav-full">Резервуар</span><span class="nav-short">Резервуар</span></a>
-        <a href="/reservoir/alliances"><span class="nav-full">Союзы</span><span class="nav-short">Союзы</span></a>
         <a href="/calculator"><span class="nav-full">Калькулятор</span><span class="nav-short">Калькулятор</span></a>
         {% if session.get('role') in ['admin', 'super_admin'] %}
         <a href="/admin" class="nav-admin" title="Админ-панель">⚙</a>
@@ -70,7 +68,7 @@
             </div>
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary">Создать союз</button>
-                <a href="/reservoir/alliances" class="btn">Отмена</a>
+                <a href="/reservoir" class="btn">Отмена</a>
             </div>
         </form>
     </div>

@@ -177,7 +177,7 @@ def inject_language_switcher(response):
         f'<script>window.__I18N__ = {payload};</script>'
         '<script src="/static/i18n.js?v=4" defer></script>'
         '<script src="/static/holiday.js?v=2" defer></script>'
-        '<script src="/static/nav_extra.js?v=1" defer></script>'
+        '<script src="/static/nav_extra.js?v=2" defer></script>'
     )
     if '</head>' in html:
         html = html.replace('</head>', '<script>try{localStorage.removeItem("theme");}catch(e){}</script></head>', 1)
@@ -1568,6 +1568,22 @@ def reservoir():
         session.clear()
         return redirect(url_for('login'))
     linked_nickname = user[3] or ''
+    user_alliance = ((user[11] if len(user) > 11 else '') or '').upper()
+
+    # Если у пользователя уже есть свой союз — открываем именно его копию.
+    user_id = session['user_id']
+    owned = [
+        a for a in list_alliances()
+        if user_id in (a.get('owner_user_id'), a.get('admin_user_id'))
+        and (a.get('abbr') or '').upper() != 'HEL'
+    ]
+    owned.sort(key=lambda a: a.get('id') or 0)
+    target_alliance = owned[-1] if owned else None
+    if not target_alliance and user_alliance and user_alliance != 'HEL':
+        target_alliance = get_alliance_by_abbr(user_alliance)
+    if target_alliance:
+        return redirect(url_for('reservoir_alliance', abbr=target_alliance['abbr']))
+
     if not linked_nickname:
         game_date = reservoir_game_date(_now_msk())
         deadline = reservoir_signup_deadline(game_date)
@@ -1837,17 +1853,8 @@ def api_alliances():
 @app.route('/reservoir/alliances')
 @login_required
 def reservoir_alliances():
-    user = get_user_by_id(session['user_id'])
-    user_id = session['user_id']
-    user_abbr = ((user[11] if user and len(user) > 11 else '') or '').upper()
-    alliances = []
-    for a in list_alliances():
-        abbr = (a['abbr'] or '').upper()
-        if abbr == 'HEL':
-            continue
-        if abbr == user_abbr or user_id in (a.get('owner_user_id'), a.get('admin_user_id')):
-            alliances.append(a)
-    return render_template('alliances.html', alliances=alliances)
+    # Отдельный раздел «Союзы» убран: всегда ведём в резервуар пользователя.
+    return redirect(url_for('reservoir'))
 
 
 @app.route('/reservoir/alliances/new', methods=['GET', 'POST'])
@@ -1894,10 +1901,10 @@ def _load_alliance_or_404(abbr):
 def reservoir_alliance(abbr):
     alliance = _load_alliance_or_404(abbr)
     if not alliance:
-        return redirect(url_for('reservoir_alliances'))
+        return redirect(url_for('reservoir'))
     if not can_view_alliance(alliance):
         flash('Эта копия резервуара доступна только участникам союза ' + alliance['abbr'] + '.')
-        return redirect(url_for('reservoir_alliances'))
+        return redirect(url_for('reservoir'))
     user = get_user_by_id(session['user_id'])
     game_date = reservoir_game_date(_now_msk())
     clear_old_alliance_signups(game_date)
@@ -1934,10 +1941,10 @@ def reservoir_alliance(abbr):
 def reservoir_alliance_signup(abbr):
     alliance = _load_alliance_or_404(abbr)
     if not alliance:
-        return redirect(url_for('reservoir_alliances'))
+        return redirect(url_for('reservoir'))
     if not can_view_alliance(alliance):
         flash('Подавать заявки могут только участники союза ' + alliance['abbr'] + '.')
-        return redirect(url_for('reservoir_alliances'))
+        return redirect(url_for('reservoir'))
     game_date = reservoir_game_date(_now_msk())
     if not reservoir_signups_open():
         flash('Приём заявок на эту игру закрыт. Новые заявки — после обнуления в понедельник.')
@@ -1960,10 +1967,10 @@ def reservoir_alliance_signup(abbr):
 def reservoir_alliance_cancel(abbr):
     alliance = _load_alliance_or_404(abbr)
     if not alliance:
-        return redirect(url_for('reservoir_alliances'))
+        return redirect(url_for('reservoir'))
     if not can_view_alliance(alliance):
         flash('Отменять заявку могут только участники союза ' + alliance['abbr'] + '.')
-        return redirect(url_for('reservoir_alliances'))
+        return redirect(url_for('reservoir'))
     game_date = reservoir_game_date(_now_msk())
     remove_alliance_signup(alliance['id'], game_date, session['user_id'])
     maybe_auto_distribute_alliance(alliance, game_date, force=True)
@@ -1996,7 +2003,7 @@ def reservoir_alliance_map_save(abbr):
 def reservoir_alliance_claim_admin(abbr):
     alliance = _load_alliance_or_404(abbr)
     if not alliance:
-        return redirect(url_for('reservoir_alliances'))
+        return redirect(url_for('reservoir'))
     if alliance.get('admin_user_id') and alliance['admin_user_id'] != session['user_id']:
         flash('У этого союза уже есть админ.')
         return redirect(url_for('reservoir_alliance', abbr=alliance['abbr']))

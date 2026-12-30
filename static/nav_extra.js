@@ -9,8 +9,9 @@
         link.href = '/reservoir';
         if (path.indexOf('/reservoir') === 0) link.className = 'active';
         link.innerHTML = '<span class="nav-full">Резервуар</span><span class="nav-short">Резервуар</span>';
+        const calculatorLink = nav.querySelector('a[href="/calculator"]');
         const adminLink = nav.querySelector('.nav-admin');
-        nav.insertBefore(link, adminLink || null);
+        nav.insertBefore(link, calculatorLink || adminLink || null);
     }
 
     const sideNav = document.querySelector('.side-nav');
