@@ -174,7 +174,7 @@
             flex: 1;
         }
         .album-card-body h3 {
-            font-family: 'Forum', serif;
+            font-family: var(--font-display);
             font-size: 1.05rem;
             color: var(--text);
             line-height: 1.25;
@@ -304,7 +304,7 @@
             margin-bottom: 1rem;
         }
         .carousel-modal-head h2 {
-            font-family: 'Forum', serif;
+            font-family: var(--font-display);
             color: var(--accent-warm);
             font-size: 1.35rem;
         }
@@ -551,7 +551,8 @@
 
                 <div class="calc-field" style="margin-bottom: 1rem;">
                     <label>Или выбрать из альбома</label>
-                    <select class="album-picker" data-url-target="create-media-url"
+                    <select class="album-picker" aria-label="Медиа из альбома для нового слайда"
+                            data-url-target="create-media-url"
                             data-type-target="create-media-type" data-preview-target="create-media-preview">
                         <option value="">— выберите файл из альбома —</option>
                         {% for asset in media_assets %}
@@ -655,7 +656,8 @@
 
                 <div class="calc-field" style="margin-bottom: 1rem;">
                     <label>Или выбрать из альбома</label>
-                    <select class="album-picker" data-url-target="update-media-url"
+                    <select class="album-picker" aria-label="Медиа из альбома для слайда"
+                            data-url-target="update-media-url"
                             data-type-target="update-media-type" data-preview-target="update-media-preview">
                         <option value="">— не менять —</option>
                         {% for asset in media_assets %}

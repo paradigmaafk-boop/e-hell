@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>[HEL] Ацкое Пламя</title>
+    {% if slides and slides[0][4] and slides[0][3] != 'video' and slides[0][4].startswith('/media/') %}
+    {% set first_ver = slides[0][8]|replace(' ', 'T')|replace(':', '') ~ '-p2' %}
+    <link rel="preload" as="image" fetchpriority="high"
+          href="{{ slides[0][4] }}/w/1280?v={{ first_ver }}"
+          imagesrcset="{{ slides[0][4] }}/w/640?v={{ first_ver }} 640w, {{ slides[0][4] }}/w/960?v={{ first_ver }} 960w, {{ slides[0][4] }}/w/1280?v={{ first_ver }} 1280w"
+          imagesizes="(max-width: 700px) 100vw, (max-width: 1200px) 72vw, 1088px">
+    {% endif %}
     {% include '_head_assets.html' %}
     <link rel="icon" type="image/svg+xml" href="{{ url_for("static", filename="favicon.svg") }}">
     <style>
@@ -20,6 +27,14 @@
             max-width: 1440px;
             margin: 0 auto;
             gap: 0;
+        }
+
+        /* main теперь оборачивает main-grid, поэтому 1fr-строка должна
+           тянуться через него. Иначе карусель теряет высоту. */
+        .page > .content-main {
+            display: grid;
+            grid-template-rows: 1fr;
+            min-height: 0;
         }
 
         .main-grid {
@@ -133,7 +148,7 @@
             flex-direction: column;
         }
         .slide-content h2 {
-            font-family: 'Forum', serif;
+            font-family: var(--font-display);
             font-size: clamp(1.5rem, 2.7vw, 2.05rem);
             font-weight: 400;
             line-height: 1.12;
@@ -154,7 +169,7 @@
             margin: 0;
             max-width: none;
             color: #f0d0b0;
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: var(--font-ui);
             font-size: 1.1rem;
             line-height: 1.55;
             display: block;
@@ -202,7 +217,7 @@
             border-radius: 999px;
             background: linear-gradient(135deg, #ff4500, #ff8a00 55%, #ffc247);
             color: #1a0b03;
-            font-family: 'Inter', sans-serif;
+            font-family: var(--font-ui);
             font-size: 0.8rem;
             font-weight: 800;
             letter-spacing: 0.4px;

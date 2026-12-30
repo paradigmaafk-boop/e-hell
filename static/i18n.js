@@ -36,5 +36,4 @@
     }
 
     addLanguageSwitch();
-    document.body.classList.remove('light-theme');
 })();

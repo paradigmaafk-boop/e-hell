@@ -25,7 +25,7 @@
             background:
                 linear-gradient(135deg, rgba(255, 69, 0, 0.16), rgba(255, 184, 0, 0.07));
             color: #ffe0a3;
-            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-family: var(--font-display);
             font-size: 0.92rem;
             font-weight: 600;
             letter-spacing: 0.02em;

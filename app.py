@@ -76,6 +76,9 @@ from database import (
 )
 from werkzeug.utils import secure_filename
 
+mimetypes.add_type('font/woff2', '.woff2')
+mimetypes.add_type('font/woff', '.woff')
+
 app = Flask(__name__)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 3600
 app.secret_key = os.environ.get('SECRET_KEY', 'your_secret_key_here_change_it_to_something_secret')
@@ -159,6 +162,79 @@ def compress_response(response):
     return response
 
 
+SKIP_LINK = '<a class="skip-link" href="#content">Перейти к содержимому</a>'
+THEME_INIT = (
+    '<script data-theme-init>'
+    'try{if(localStorage.getItem("theme")==="light"){document.body.classList.add("light-theme");}}catch(e){}'
+    '</script>'
+)
+
+
+def _page_h1(html):
+    """Берёт осмысленный заголовок из <title>, чтобы страницы без h1 не теряли структуру."""
+    match = re.search(r'<title>(.*?)</title>', html, re.S | re.I)
+    if not match:
+        return ''
+    title = re.sub(r'<[^>]+>', '', match.group(1))
+    title = title.split('|')[0].strip()
+    title = re.sub(r'\s+', ' ', title)
+    return title.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
+
+def _inject_landmarks(html):
+    """Добавляет skip-link, инициализацию темы, <main> и h1 без правки 29 шаблонов."""
+    if '<body' not in html:
+        return html
+    body_open = re.search(r'<body\b[^>]*>', html)
+    if body_open:
+        prefix = ''
+        if 'class="skip-link"' not in html:
+            prefix += SKIP_LINK
+        if 'data-theme-init' not in html:
+            prefix += THEME_INIT
+        if prefix:
+            html = html[:body_open.end()] + prefix + html[body_open.end():]
+
+    if '<main' in html:
+        # В части шаблонов <main> уже есть, но без id/tabindex — skip-link
+        # должен куда-то вести и уметь поставить фокус.
+        existing = re.search(r'<main\b([^>]*)>', html)
+        if existing:
+            attrs = existing.group(1)
+            changed = False
+            if 'id="content"' not in attrs:
+                if 'id=' in attrs:
+                    attrs = re.sub(r'id="[^"]*"', 'id="content"', attrs, count=1)
+                else:
+                    attrs = ' id="content"' + attrs
+                changed = True
+            if 'tabindex=' not in attrs:
+                attrs += ' tabindex="-1"'
+                changed = True
+            if changed:
+                html = html[:existing.start()] + '<main' + attrs + '>' + html[existing.end():]
+    else:
+        nav_close = re.search(r'</nav>', html)
+        if nav_close:
+            pos = nav_close.end()
+        else:
+            body_open = re.search(r'<body\b[^>]*>', html)
+            pos = body_open.end() if body_open else None
+        if pos is not None:
+            html = html[:pos] + '\n<main id="content" class="content-main" tabindex="-1">' + html[pos:]
+            if '</body>' in html:
+                html = html.replace('</body>', '</main>\n</body>', 1)
+            else:
+                html += '</main>'
+
+    if '<h1' not in html:
+        title = _page_h1(html)
+        main_open = re.search(r'<main\b[^>]*>', html)
+        if title and main_open:
+            html = html[:main_open.end()] + f'\n<h1 class="sr-only">{title}</h1>' + html[main_open.end():]
+    return html
+
+
 @app.after_request
 def inject_language_switcher(response):
     if response.mimetype != 'text/html':
@@ -167,11 +243,8 @@ def inject_language_switcher(response):
         html = response.get_data(as_text=True)
     except Exception:
         return response
-    theme_reset = '<script>try{localStorage.removeItem("theme");}catch(e){}</script>'
     if request.path.startswith('/admin'):
-        if '</head>' in html:
-            html = html.replace('</head>', theme_reset + '</head>', 1)
-            response.set_data(html)
+        response.set_data(_inject_landmarks(html))
         return response
     lang = current_language()
     html = re.sub(r'(<html\b[^>]*?)\s+lang="[^"]*"', r'\1', html, count=1)
@@ -187,18 +260,16 @@ def inject_language_switcher(response):
     }, ensure_ascii=False)
     script = (
         f'<script>window.__I18N__ = {payload};</script>'
-        '<script src="/static/i18n.js?v=5" defer></script>'
+        '<script src="/static/i18n.js?v=6" defer></script>'
         + ('<script src="/static/i18n_en.js?v=1" defer></script>' if lang == 'en' else '')
-        + '<script src="/static/holiday.js?v=2" defer></script>'
+        + '<script src="/static/holiday.js?v=3" defer></script>'
         + '<script src="/static/nav_extra.js?v=3" defer></script>'
     )
-    if '</head>' in html:
-        html = html.replace('</head>', '<script>try{localStorage.removeItem("theme");}catch(e){}</script></head>', 1)
     if '</body>' in html:
         html = html.replace('</body>', script + '</body>', 1)
     else:
         html += script
-    response.set_data(html)
+    response.set_data(_inject_landmarks(html))
     response.headers['Vary'] = 'Cookie'
     return response
 

@@ -8,7 +8,10 @@
    ============================================================ */
 html {
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     background: #050101;
+    scrollbar-color: #3a1a08 #050101;
 }
 
 a, button, .btn, .side-btn, .nav a, .link-btn, .moon,
@@ -30,12 +33,54 @@ a:focus, button:focus, .btn:focus, .side-btn:focus, .nav a:focus {
     outline: none;
 }
 a:focus-visible, button:focus-visible, .btn:focus-visible,
-.side-btn:focus-visible, .nav a:focus-visible {
+.side-btn:focus-visible, .nav a:focus-visible,
+input:focus-visible, select:focus-visible, textarea:focus-visible,
+summary:focus-visible, [tabindex]:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
 
+.skip-link {
+    position: fixed;
+    top: -100%;
+    left: 1rem;
+    z-index: 10001;
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--accent);
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+    background: var(--panel);
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+    transition: top 0.15s ease;
+}
+.skip-link:focus {
+    top: 0;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.content-main { display: block; }
+.content-main:focus { outline: none; }
+#content { scroll-margin-top: 1rem; }
+.sr-only {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+@view-transition { navigation: auto; }
+
 :root {
+    color-scheme: dark;
+    accent-color: var(--accent, #ff4500);
     --bg: #050101;
     --panel: #150a04;
     --line: #3a1a08;
@@ -53,11 +98,17 @@ a:focus-visible, button:focus-visible, .btn:focus-visible,
     --silver: #c8c8d0;
     --bronze: #cd7f32;
     --steel: #6a7a8a;
+    --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-display: 'Forum', Georgia, 'Times New Roman', serif;
+}
+
+body.light-theme {
+    color-scheme: light;
 }
 
 html, body {
     color: var(--text);
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-ui);
     font-size: 15px;
     line-height: 1.55;
     min-height: 100vh;
@@ -252,7 +303,7 @@ body::before {
 }
 
 .brand-name {
-    font-family: 'Forum', serif;    font-size: 1.75rem;
+    font-family: var(--font-display);    font-size: 1.75rem;
     font-weight: 400;
     letter-spacing: 3px;
     line-height: 1.15;
@@ -479,7 +530,7 @@ body.light-theme .lang-switch { background: #fff; }
     border-radius: 9px;
     color: #a98f72;
     text-decoration: none;
-    font-family: 'Inter', sans-serif;
+    font-family: var(--font-ui);
     font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 1.2px;
@@ -626,7 +677,7 @@ button.side-btn,
     color: var(--muted) !important;
     font: inherit;
     font-size: 0.9rem;
-    font-family: 'Inter', sans-serif;
+    font-family: var(--font-ui);
     text-align: left;
     padding: 0.7rem 1rem;
     cursor: pointer;
@@ -711,7 +762,7 @@ button.side-btn.danger:hover,
     text-align: center;
 }
 .page-title {
-    font-family: 'Forum', serif;
+    font-family: var(--font-display);
     font-size: 2rem;
     font-weight: 400;
     letter-spacing: 3px;
@@ -999,7 +1050,7 @@ td.points-cell {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: 'Forum', serif;
+    font-family: var(--font-display);
     font-size: 1.4rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -1049,7 +1100,7 @@ td.points-cell {
 }
 
 .rating-points {
-    font-family: 'Forum', serif;
+    font-family: var(--font-display);
     font-size: 1.2rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -1323,7 +1374,7 @@ td.points-cell {
     position: relative;
 }
 .login-card h1 {
-    font-family: 'Forum', serif;
+    font-family: var(--font-display);
     font-size: 1.8rem;
     letter-spacing: 4px;
     margin-bottom: 0.5rem;
@@ -1435,7 +1486,7 @@ td.points-cell {
     background: linear-gradient(90deg, transparent, var(--accent), transparent);
 }
 .caption-title {
-    font-family: 'Forum', serif;
+    font-family: var(--font-display);
     font-size: 1.55rem;
     font-weight: 400;
     letter-spacing: 3px;
@@ -1624,7 +1675,7 @@ body.drawing-mode #drawToggle {
     to   { transform: scale(1); opacity: 1; }
 }
 .modal-title {
-    font-family: 'Forum', serif;
+    font-family: var(--font-display);
     font-size: 1.25rem;
     letter-spacing: 2px;
     text-transform: uppercase;
@@ -2328,11 +2379,37 @@ html.is-navigating .nav-progress {
     }
 }
 
+/* Общие состояния компонентов: предсказуемо на всех страницах. */
+.btn:disabled,
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+.input-field input:user-invalid,
+.input-field textarea:user-invalid,
+.input-field select:user-invalid {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(224, 57, 43, 0.16);
+}
+::placeholder {
+    color: rgba(184, 138, 98, 0.7);
+    opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+    }
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
     }
 }
 

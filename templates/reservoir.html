@@ -24,7 +24,7 @@
             border: 1px solid var(--line); border-radius: 12px;
             background: rgba(10,5,3,0.55);
         }
-        .res-info-date { font-family: 'Forum', serif; font-size: 1.15rem; color: var(--accent-warm); }
+        .res-info-date { font-family: var(--font-display); font-size: 1.15rem; color: var(--accent-warm); }
         .res-info-note { color: var(--muted); font-size: 0.78rem; }
         .res-alliance-abbr {
             display: inline-block; padding: 0.1rem 0.45rem; border-radius: 999px;
@@ -36,11 +36,11 @@
             padding: 0.35rem 0.6rem; border: 1px solid var(--line); border-radius: 7px;
             color: var(--dim); font-size: 0.76rem;
         }
-        .res-instruction h2 { font-family: 'Forum', serif; font-size: 1.15rem; color: var(--accent-warm); margin: 0 0 0.7rem; }
+        .res-instruction h2 { font-family: var(--font-display); font-size: 1.15rem; color: var(--accent-warm); margin: 0 0 0.7rem; }
         .res-instruction ol { margin: 0; padding-left: 1.3rem; color: var(--muted); font-size: 0.86rem; line-height: 1.65; }
         .res-instruction li { margin-bottom: 0.35rem; }
         .res-distribution { margin-top: 1.2rem; }
-        .res-distribution h3 { font-family: 'Forum', serif; font-size: 1.1rem; color: var(--accent-warm); margin: 0 0 0.6rem; font-weight: 400; }
+        .res-distribution h3 { font-family: var(--font-display); font-size: 1.1rem; color: var(--accent-warm); margin: 0 0 0.6rem; font-weight: 400; }
         .res-distribution-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.6rem; }
         .res-distribution-card {
             padding: 0.6rem 0.7rem; border: 1px solid var(--line-soft); border-radius: 9px;
@@ -76,14 +76,14 @@
         .res-poly.selected { stroke: #ff4500 !important; stroke-width: 3 !important; }
         .res-poly.drop-hover { fill: rgba(255,140,0,0.45) !important; }
         .res-icon { pointer-events: none; user-select: none; }
-        .res-label-text { pointer-events: none; font-family: 'Inter', sans-serif; font-weight: 700; }
+        .res-label-text { pointer-events: none; font-family: var(--font-ui); font-weight: 700; }
         .res-label-bg { pointer-events: none; }
         .team-note { cursor: grab; }
         .team-note.dragging { cursor: grabbing; }
         .team-note.selected .team-note-bg { stroke: #ff4500; stroke-width: 3; }
-        .team-note-title { font-family: 'Inter', sans-serif; font-weight: 800; pointer-events: none; }
-        .team-note-text { font-family: 'Inter', sans-serif; pointer-events: none; }
-        .team-note-target { font-family: 'Inter', sans-serif; font-weight: 700; pointer-events: none; opacity: 0.92; }
+        .team-note-title { font-family: var(--font-ui); font-weight: 800; pointer-events: none; }
+        .team-note-text { font-family: var(--font-ui); pointer-events: none; }
+        .team-note-target { font-family: var(--font-ui); font-weight: 700; pointer-events: none; opacity: 0.92; }
         .team-link { pointer-events: none; stroke-linecap: round; }
         .team-target-dot { pointer-events: none; }
         .target-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
@@ -132,7 +132,7 @@
         .team-count {
             display: inline-block; padding: 0.05rem 0.4rem; border-radius: 999px;
             background: rgba(255,184,0,0.16); color: var(--accent-warm); font-size: 0.7rem;
-            font-family: 'Inter', sans-serif;
+            font-family: var(--font-ui);
         }
         .team-list { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.5rem 0 0.75rem; max-height: 320px; overflow-y: auto; }
         .team-list-row {
@@ -163,7 +163,7 @@
             border: 1px solid var(--line); border-radius: 12px; padding: 0.85rem;
             background: rgba(10,5,3,0.55);
         }
-        .side-panel h3 { font-family: 'Forum', serif; font-size: 1rem; color: var(--accent-warm); margin: 0 0 0.6rem; font-weight: 400; }
+        .side-panel h3 { font-family: var(--font-display); font-size: 1rem; color: var(--accent-warm); margin: 0 0 0.6rem; font-weight: 400; }
         .field-row { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.6rem; }
         .field-row label { color: var(--dim); font-size: 0.68rem; }
         .field-row input[type="text"], .field-row textarea {
@@ -197,7 +197,7 @@
         .side-panel .hint { color: var(--dim); font-size: 0.72rem; line-height: 1.45; }
 
         .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin: 1rem 0 0.6rem; }
-        .notes-head h3 { font-family: 'Forum', serif; color: var(--accent-warm); font-size: 1.05rem; margin: 0; font-weight: 400; }
+        .notes-head h3 { font-family: var(--font-display); color: var(--accent-warm); font-size: 1.05rem; margin: 0; font-weight: 400; }
         .notes-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.6rem; }
         .note-card { border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem; background: rgba(10,5,3,0.45); }
         .note-card textarea {
@@ -226,7 +226,7 @@
         .map-status.error { color: #ff9a87; }
         .map-auto-note { margin-top: 0.5rem; color: var(--dim); font-size: 0.74rem; }
         .map-signups-title {
-            padding: 0.55rem 0.75rem; color: var(--accent-warm); font-family: 'Forum', serif;
+            padding: 0.55rem 0.75rem; color: var(--accent-warm); font-family: var(--font-display);
             font-size: 1rem; border-bottom: 1px solid var(--line-soft);
         }
 
@@ -241,7 +241,7 @@
             background: linear-gradient(180deg, rgba(30,14,6,0.98), rgba(10,4,2,0.99));
             box-shadow: 0 18px 50px rgba(0,0,0,0.5);
         }
-        .res-modal-box h3 { font-family: 'Forum', serif; font-size: 1.2rem; color: var(--accent-warm); margin: 0 0 0.6rem; }
+        .res-modal-box h3 { font-family: var(--font-display); font-size: 1.2rem; color: var(--accent-warm); margin: 0 0 0.6rem; }
         .res-modal-box p { color: var(--muted); font-size: 0.9rem; line-height: 1.5; margin: 0 0 1rem; }
         .res-modal-close {
             position: absolute; top: 0.5rem; right: 0.6rem; border: none; background: transparent;
