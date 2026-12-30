@@ -78,6 +78,17 @@
         .tool-btn:hover, .tool-btn.active { border-color: var(--accent); background: rgba(255,69,0,0.14); }
         .tool-btn:disabled { opacity: 0.4; cursor: not-allowed; }
         .tool-btn svg { width: 22px; height: 22px; display: block; }
+        .brush-color {
+            display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem;
+            min-width: 52px; height: 42px; padding: 0 0.35rem; border: 1px solid var(--line);
+            border-radius: 8px; background: rgba(10,5,3,0.6); color: var(--dim);
+            font-size: 0.58rem; cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .brush-color input[type="color"] {
+            width: 30px; height: 20px; border: 1px solid var(--line); border-radius: 5px;
+            background: transparent; cursor: pointer; padding: 0;
+        }
+        .brush-color:hover { border-color: var(--accent); }
         .map-wrap {
             border: 1px solid var(--line); border-radius: 14px; background: #fff;
             padding: 0.5rem; overflow: hidden;
@@ -274,7 +285,7 @@
             <li>Раскройте блок «Выберите цвета для союзов». У каждого цвета есть поле «Союз:» — впишите туда название союза.</li>
             <li>Если нужного цвета нет, нажмите «Добавить новый цвет» и выберите вариант из дополнительной палитры.</li>
             <li>Нажмите «Сохранить легенду», чтобы закрепить цвета и названия союзов.</li>
-            <li>Выберите инструмент «Карандаш», выберите цвет в легенде и нажмите «Рисовать». Кликайте по блокам карты, чтобы закрасить их.</li>
+            <li>Выберите инструмент «Карандаш» и задайте цвет рисования: нажмите на поле «Цвет» в панели инструментов или выберите цвет в легенде. Кликайте по блокам карты, чтобы закрасить их.</li>
             <li>Инструмент «Ластик» возвращает блоку белый цвет.</li>
             <li>Инструмент «Буква А» открывает окно подписи блока: введите текст и сохраните.</li>
             <li>«Дискета» сохраняет карту: укажите штат, союз и название версии. Карта появится в разделе «Мои карты».</li>
@@ -321,6 +332,10 @@
     <div class="toolbar">
         <button type="button" class="tool-btn" data-tool="label" title="Подпись блока">🅰️</button>
         <button type="button" class="tool-btn" data-tool="paint" title="Карандаш">✏️</button>
+        <label class="brush-color" title="Цвет рисования">
+            <input type="color" id="brushColor" value="#ff8c1a">
+            <span>Цвет</span>
+        </label>
         <button type="button" class="tool-btn" data-tool="erase" title="Ластик" aria-label="Ластик">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4.2 15.6 12.8 7a2.1 2.1 0 0 1 3 0l3.2 3.2a2.1 2.1 0 0 1 0 3l-8.6 8.6H8.2a2.1 2.1 0 0 1-1.5-.6l-2.5-2.5a2.1 2.1 0 0 1 0-3.1z" fill="#f4a7b9" stroke="#5c2833" stroke-width="1.3" stroke-linejoin="round"/>
@@ -795,6 +810,22 @@
     let canEdit = IS_LOGGED_IN;
     let mode = 'paint';
     let currentColor = DEFAULT_COLORS[0];
+    const brushColorInput = document.getElementById('brushColor');
+
+    function syncBrushColor() {
+        if (brushColorInput) brushColorInput.value = currentColor;
+    }
+
+    if (brushColorInput) {
+        brushColorInput.addEventListener('input', () => {
+            currentColor = brushColorInput.value;
+            mode = 'paint';
+            document.querySelectorAll('.tool-btn').forEach(btn =>
+                btn.classList.toggle('active', btn.dataset.tool === 'paint'));
+            toast('Цвет рисования: ' + currentColor);
+        });
+    }
+    syncBrushColor();
     let labelTarget = null;
     let currentStateName = '';
     let currentUnionName = '';
@@ -968,7 +999,14 @@
             input.type = 'text'; input.value = item.label || ''; input.placeholder = 'Название союза';
             input.addEventListener('input', () => { legend[i].label = input.value; });
             const del = document.createElement('button'); del.type = 'button'; del.textContent = '×';
-            del.title = 'Удалить цвет'; del.addEventListener('click', () => { legend.splice(i, 1); renderLegend(); });
+            del.title = 'Удалить цвет'; del.addEventListener('click', () => {
+                if (currentColor === item.color) {
+                    currentColor = DEFAULT_COLORS[0];
+                    syncBrushColor();
+                }
+                legend.splice(i, 1);
+                renderLegend();
+            });
             row.append(sw, label, input, del);
             rows.appendChild(row);
             const s = document.createElement('span'); s.className = 'palette-swatch'; s.style.background = item.color;
@@ -987,6 +1025,7 @@
             row.append(sw, name);
             row.addEventListener('click', () => {
                 currentColor = item.color;
+                syncBrushColor();
                 box.querySelectorAll('.legend-edit-row').forEach(r => r.style.borderColor = 'transparent');
                 row.style.borderColor = 'var(--accent)';
             });
@@ -1011,7 +1050,13 @@
             EXTRA_COLORS.forEach(color => {
                 const b = document.createElement('button'); b.type = 'button'; b.className = 'color-choice';
                 b.style.background = color; b.title = color;
-                b.addEventListener('click', () => { legend.push({color, label: ''}); renderLegend(); renderPaintLegend(); });
+                b.addEventListener('click', () => {
+                    legend.push({color, label: ''});
+                    currentColor = color;
+                    syncBrushColor();
+                    renderLegend();
+                    renderPaintLegend();
+                });
                 box.appendChild(b);
             });
         }

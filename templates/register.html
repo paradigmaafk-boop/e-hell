@@ -66,7 +66,15 @@
             {% endif %}
         {% endwith %}
 
-        <form method="POST" autocomplete="off">
+        <style>
+            .register-actions { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1rem; }
+            .register-actions .btn {
+                width: 100%; white-space: normal; text-align: center; line-height: 1.3; min-height: 44px;
+            }
+            .register-cancel { opacity: 0.82; }
+        </style>
+
+        <form method="POST" autocomplete="off" id="registerForm">
             <div class="input-field">
                 <label for="username">Логин</label>
                 <input type="text" id="username" name="username" required autocomplete="off" minlength="2">
@@ -79,7 +87,17 @@
                 <label for="password2">Повторите пароль</label>
                 <input type="password" id="password2" name="password2" required autocomplete="new-password" minlength="4">
             </div>
-            <button type="submit" class="btn btn-primary">Зарегистрироваться</button>
+            <div class="input-field">
+                <label for="alliance">Аббревиатура союза</label>
+                <input type="text" id="alliance" name="alliance" required autocomplete="off"
+                       maxlength="5" placeholder="HEL" pattern="[A-Za-z]{2,5}"
+                       style="text-transform: uppercase;">
+            </div>
+            <div class="register-actions">
+                <button type="submit" class="btn btn-primary" name="action" value="hel">Продолжить как игрок HEL</button>
+                <button type="submit" class="btn" name="action" value="other">Продолжить как игрок другого союза</button>
+                <button type="button" class="btn register-cancel" id="registerCancel">Отменить регистрацию</button>
+            </div>
         </form>
 
         <div style="text-align: center; margin-top: 1.5rem;">
@@ -89,6 +107,24 @@
         </div>
     </div>
 </div>
+
+<script>
+(function () {
+    var alliance = document.getElementById('alliance');
+    if (alliance) {
+        alliance.addEventListener('input', function () {
+            this.value = this.value.toUpperCase().replace(/[^A-Z]/g, '');
+        });
+    }
+    var cancel = document.getElementById('registerCancel');
+    if (cancel) {
+        cancel.addEventListener('click', function () {
+            if (window.opener) { window.close(); return; }
+            window.location.href = '/';
+        });
+    }
+})();
+</script>
 
 </body>
 </html>

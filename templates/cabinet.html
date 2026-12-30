@@ -706,6 +706,15 @@
             white-space: pre-wrap; word-break: break-word;
         }
         .cab-map-card .btn { align-self: flex-start; margin-top: 0.15rem; }
+        .cab-map-access {
+            padding: 0.55rem 0.65rem; border: 1px solid var(--line-soft); border-radius: 8px;
+            background: rgba(10,5,3,0.35);
+        }
+        .cab-map-access-title { color: var(--dim); font-size: 0.68rem; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 0.3rem; }
+        .cab-map-access ul { margin: 0; padding-left: 1.1rem; }
+        .cab-map-access li { color: var(--muted); font-size: 0.76rem; line-height: 1.5; }
+        .cab-map-access li b { color: var(--text); }
+        .cab-map-access-empty { color: var(--dim); font-size: 0.74rem; }
         .cab-maps-empty {
             padding: 1.2rem 1rem; border: 1px dashed var(--line); border-radius: 12px;
             color: var(--muted); font-size: 0.84rem;
@@ -1082,6 +1091,10 @@
             <span class="v">{{ player.linked_nickname or '— не привязан —' }}</span>
         </div>
         <div class="cab-info-row">
+            <span class="k">Союз</span>
+            <span class="v">{{ player.alliance or '— не указан —' }}</span>
+        </div>
+        <div class="cab-info-row">
             <span class="k">Роль</span>
             <span class="v">
                 <span class="role-pill role-{{ player.role }}">
@@ -1128,24 +1141,22 @@
     {% set season_names = {'s1': 'S1', 's2': 'S2', 's3': 'S3', 's4': 'S4', 's5': 'S5 Море', 'pearl': 'Жемчуг'} %}
     <section class="cab-maps">
         <div class="cab-maps-head">
-            <h2>Карты с доступом</h2>
-            <span>{{ my_maps|length }} шт.</span>
+            <h2>Карты, к которым вам дали доступ</h2>
+            <span>{{ shared_maps|length }} шт.</span>
         </div>
-        {% if my_maps %}
+        {% if shared_maps %}
         <div class="cab-maps-grid">
-            {% for m in my_maps %}
+            {% for m in shared_maps %}
             <article class="cab-map-card">
                 <div class="cab-map-top">
                     <span class="cab-map-season">{{ season_names.get(m.season, m.season) }}</span>
                     <span class="cab-map-role">
-                        {% if m.owner_user_id == player.id %}владелец
-                        {% elif m.can_edit %}может рисовать
-                        {% else %}только просмотр{% endif %}
+                        {% if m.can_edit %}может рисовать{% else %}только просмотр{% endif %}
                     </span>
                 </div>
                 <h3>{{ m.version_name }}</h3>
                 <div class="cab-map-meta">
-                    {{ m.state_name }} · {{ m.union_name }} · автор: {{ m.author }}
+                    {{ m.state_name }} · {{ m.union_name }} · владелец: {{ m.author }}
                     {% if m.updated_at %} · {{ m.updated_at }}{% endif %}
                 </div>
                 {% if m.comment %}
@@ -1156,7 +1167,52 @@
             {% endfor %}
         </div>
         {% else %}
-        <div class="cab-maps-empty">Пока нет карт, к которым вам дали доступ. Когда владелец откроет доступ, карта появится здесь.</div>
+        <div class="cab-maps-empty">Пока никто не дал вам доступ к своей карте. Когда владелец откроет доступ, карта появится именно здесь.</div>
+        {% endif %}
+    </section>
+
+    <section class="cab-maps">
+        <div class="cab-maps-head">
+            <h2>Мои карты и выданные доступы</h2>
+            <span>{{ owned_maps|length }} шт.</span>
+        </div>
+        {% if owned_maps %}
+        <div class="cab-maps-grid">
+            {% for m in owned_maps %}
+            <article class="cab-map-card">
+                <div class="cab-map-top">
+                    <span class="cab-map-season">{{ season_names.get(m.season, m.season) }}</span>
+                    <span class="cab-map-role">владелец</span>
+                </div>
+                <h3>{{ m.version_name }}</h3>
+                <div class="cab-map-meta">
+                    {{ m.state_name }} · {{ m.union_name }} · автор: {{ m.author }}
+                    {% if m.updated_at %} · {{ m.updated_at }}{% endif %}
+                </div>
+                {% if m.comment %}
+                <p class="cab-map-comment">{{ m.comment }}</p>
+                {% endif %}
+                <div class="cab-map-access">
+                    <div class="cab-map-access-title">Доступ выдан:</div>
+                    {% if m.access_users %}
+                    <ul>
+                        {% for a in m.access_users %}
+                        <li>
+                            <b>{{ a.username }}</b>{% if a.nickname %} · {{ a.nickname }}{% endif %}
+                            — {% if a.can_edit %}может рисовать{% else %}только просмотр{% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <div class="cab-map-access-empty">Пока никому не выдан.</div>
+                    {% endif %}
+                </div>
+                <a class="btn" href="/state/draw?map={{ m.id }}">Открыть карту</a>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="cab-maps-empty">У вас пока нет собственных карт. Создайте карту в разделе «Карты».</div>
         {% endif %}
     </section>
 

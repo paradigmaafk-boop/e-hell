@@ -72,6 +72,10 @@ def init_db():
                            WHERE table_name='users' AND column_name='squad_5') THEN
                 ALTER TABLE users ADD COLUMN squad_5 TEXT;
             END IF;
+            IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                           WHERE table_name='users' AND column_name='alliance') THEN
+                ALTER TABLE users ADD COLUMN alliance TEXT NOT NULL DEFAULT '';
+            END IF;
         END $$;
     """)
     cursor.execute("""
@@ -510,7 +514,7 @@ def get_user_by_id(user_id):
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("""SELECT id, username, password, linked_nickname, role, created_at,
-                             squad_1, squad_2, squad_3, squad_4, squad_5
+                             squad_1, squad_2, squad_3, squad_4, squad_5, alliance
                       FROM users WHERE id = %s""", (user_id,))
     row = cursor.fetchone()
     conn.close()
@@ -545,14 +549,14 @@ def get_all_users():
     return data
 
 
-def register_user(username, password):
+def register_user(username, password, alliance=''):
     conn = get_connection()
     cursor = conn.cursor()
     now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     try:
-        cursor.execute("""INSERT INTO users (username, password, linked_nickname, role, created_at)
-                          VALUES (%s, %s, NULL, 'player', %s) RETURNING id""",
-                       (username, _hash(password), now))
+        cursor.execute("""INSERT INTO users (username, password, linked_nickname, role, created_at, alliance)
+                          VALUES (%s, %s, NULL, 'player', %s, %s) RETURNING id""",
+                       (username, _hash(password), now, (alliance or '').upper()))
         new_id = cursor.fetchone()[0]
         conn.commit()
         return new_id
@@ -1394,6 +1398,10 @@ def associate_players(target_nickname, duel_nicks, arcadia_nicks, created_by='')
         # переносим и их на целевой ник.
         for nick in dict.fromkeys(duel_nicks + arcadia_nicks):
             cursor.execute("UPDATE gold_bolts SET to_nickname = %s WHERE to_nickname = %s",
+                           (target_nickname, nick))
+            # Яблоки тоже переносим: после объединения они должны
+            # суммироваться в рейтинге у целевого ника.
+            cursor.execute("UPDATE apples SET to_nickname = %s WHERE to_nickname = %s",
                            (target_nickname, nick))
 
         if duel_merged:
@@ -3118,6 +3126,27 @@ def get_state_access_users(map_id):
         ORDER BY u.username ASC
     """, (map_id,))
     data = [(row[0], row[1], bool(row[2]), bool(row[3])) for row in cursor.fetchall()]
+    conn.close()
+    return data
+
+
+def get_state_map_access_details(map_id):
+    """Кому выдан доступ к карте: логин, ник и право редактирования."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT a.user_id, u.username, u.linked_nickname, COALESCE(a.can_edit, 0)
+        FROM state_map_access a
+        LEFT JOIN users u ON u.id = a.user_id
+        WHERE a.map_id = %s
+        ORDER BY u.username ASC NULLS LAST
+    """, (map_id,))
+    data = [{
+        'user_id': row[0],
+        'username': row[1] or '—',
+        'nickname': row[2] or '',
+        'can_edit': bool(row[3]),
+    } for row in cursor.fetchall()]
     conn.close()
     return data
 

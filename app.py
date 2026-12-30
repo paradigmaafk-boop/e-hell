@@ -56,6 +56,7 @@ from database import (
     create_state_map, update_state_map, update_state_map_legend, get_state_map,
     get_state_maps_for_user, get_all_state_maps, get_state_map_access,
     get_state_access_users, set_state_map_access, can_edit_state_map,
+    get_state_map_access_details,
     can_view_state_map, get_state_access_lists, create_state_access_list,
     delete_state_access_list, get_linked_players,
     reservoir_game_date, clear_old_reservoir_signups, get_reservoir_signups,
@@ -368,6 +369,14 @@ def is_super_admin():
 
 def is_state_admin():
     return session.get('role') == 'state_admin'
+
+
+def session_user_linked():
+    """Есть ли у текущего пользователя привязанный ник в рейтинге."""
+    if not session.get('user_id'):
+        return False
+    user = get_user_by_id(session['user_id'])
+    return bool(user and user[3])
 
 
 def can_edit_state():
@@ -1019,9 +1028,7 @@ def login():
             session['role'] = row[2]
             user = get_user_by_id(row[0])
             session['linked_nickname'] = (user[3] if user and user[3] else '')
-            if user and not user[3] and row[2] not in ('super_admin', 'state_admin'):
-                flash('Сначала привяжите себя к нику в рейтинге.')
-                return redirect(url_for('register_link'))
+            session['alliance'] = (user[11] if user and len(user) > 11 and user[11] else '')
             return redirect(url_for('index'))
         else:
             flash('Неверный логин или пароль!')
@@ -1042,12 +1049,18 @@ def logout():
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if session.get('user_id'):
-        return redirect(url_for('cabinet'))
+        user = get_user_by_id(session['user_id'])
+        return redirect(url_for('cabinet') if user and user[3] else url_for('index'))
 
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
         password = request.form.get('password', '')
         password2 = request.form.get('password2', '')
+        alliance = request.form.get('alliance', '').strip().upper()
+        action = request.form.get('action', 'hel')
+
+        if action == 'cancel':
+            return redirect(url_for('index'))
 
         if not username or not password:
             flash('Заполните все поля!')
@@ -1061,8 +1074,16 @@ def register():
         if len(password) < 4:
             flash('Пароль не короче 4 символов!')
             return redirect(url_for('register'))
+        if not re.fullmatch(r'[A-Z]{2,5}', alliance or ''):
+            flash('Укажите аббревиатуру союза: 2–5 заглавных латинских букв, например HEL.')
+            return redirect(url_for('register'))
+        if action == 'hel' and alliance != 'HEL':
+            flash('Для входа как игрок HEL укажите аббревиатуру HEL или выберите «другой союз».')
+            return redirect(url_for('register'))
+        if action != 'hel' and action != 'other':
+            action = 'hel'
 
-        new_id = register_user(username, password)
+        new_id = register_user(username, password, alliance)
         if not new_id:
             flash('Такой логин уже занят!')
             return redirect(url_for('register'))
@@ -1071,8 +1092,12 @@ def register():
         session['username'] = username
         session['role'] = 'player'
         session['linked_nickname'] = ''
-        flash('Аккаунт создан! Теперь обязательно выберите себя в списке рейтинга.')
-        return redirect(url_for('register_link'))
+        session['alliance'] = alliance
+        if action == 'hel':
+            flash('Аккаунт создан! Теперь выберите себя в списке рейтинга.')
+            return redirect(url_for('register_link'))
+        flash(f'Аккаунт создан! Вы вошли как игрок союза {alliance}.')
+        return redirect(url_for('index'))
 
     return render_template('register.html')
 
@@ -1132,6 +1157,7 @@ def cabinet():
 
     user_id, username, _pwd, linked_nickname, role, created_at = user[0:6]
     squads = list(user[6:11]) if len(user) >= 11 else [None]*5
+    alliance = user[11] if len(user) > 11 else ''
 
     preview = request.args.get('preview', '').strip()
     rank_data = get_player_rank_data(linked_nickname) if linked_nickname else None
@@ -1195,6 +1221,12 @@ def cabinet():
     bolts_received, bolts_bonus = get_gold_bolts_summary(linked_nickname) if linked_nickname else (0, 0)
     bolt_givers = get_gold_bolt_givers_for(linked_nickname) if linked_nickname else []
 
+    all_maps = get_state_maps_for_user(user_id)
+    owned_maps = [m for m in all_maps if m.get('owner_user_id') == user_id]
+    shared_maps = [m for m in all_maps if m.get('owner_user_id') != user_id]
+    for m in owned_maps:
+        m['access_users'] = get_state_map_access_details(m['id'])
+
     return render_template('cabinet.html',
                            player={
                                'id': user_id,
@@ -1202,6 +1234,7 @@ def cabinet():
                                'linked_nickname': linked_nickname,
                                'role': role,
                                'created_at': created_at,
+                               'alliance': alliance,
                            },
                            squads=squads,
                            display_name=display_name,
@@ -1219,7 +1252,9 @@ def cabinet():
                            bolts_received=bolts_received,
                            bolts_bonus=bolts_bonus,
                            bolt_givers=bolt_givers,
-                           my_maps=get_state_maps_for_user(user_id),
+                           my_maps=all_maps,
+                           owned_maps=owned_maps,
+                           shared_maps=shared_maps,
                            memo_slides=MEMO_SLIDES)
 
 
@@ -1257,7 +1292,7 @@ def cabinet_save_squads():
 # ============================================================
 
 @app.route('/reservoir')
-@login_required
+@linked_required
 def reservoir():
     user = get_user_by_id(session['user_id'])
     if not user:
@@ -2083,7 +2118,8 @@ def state_map_get(map_id):
     item['can_edit'] = bool(session.get('user_id')) and can_edit_state_map(
         map_id, session['user_id'], session.get('role', ''))
     item['is_owner'] = item.get('owner_user_id') == session.get('user_id')
-    item['can_manage_access'] = bool(item['is_owner'] or is_admin())
+    item['can_manage_access'] = bool(
+        (item['is_owner'] and session_user_linked()) or is_admin())
     return jsonify({'success': True, 'map': item})
 
 
@@ -2176,6 +2212,8 @@ def state_map_access_route(map_id):
     is_owner = item['owner_user_id'] == session['user_id']
     if not (is_owner or is_admin()):
         return jsonify({'success': False, 'error': 'Нет доступа.'}), 403
+    if not session_user_linked():
+        return jsonify({'success': False, 'error': 'Привяжите ник, чтобы управлять доступами к картам.'}), 403
     if request.method == 'GET':
         return jsonify({
             'success': True,
@@ -2197,6 +2235,8 @@ def state_map_access_route(map_id):
 def state_access_lists_route():
     if not session.get('user_id'):
         return jsonify({'success': False, 'error': 'Войдите в аккаунт.'}), 401
+    if not session_user_linked():
+        return jsonify({'success': False, 'error': 'Привяжите ник, чтобы работать со списками доступа.'}), 403
     return jsonify({'success': True, 'lists': _access_lists_payload()})
 
 
@@ -2204,6 +2244,8 @@ def state_access_lists_route():
 def state_access_list_create():
     if not session.get('user_id'):
         return jsonify({'success': False, 'error': 'Войдите в аккаунт.'}), 401
+    if not session_user_linked():
+        return jsonify({'success': False, 'error': 'Привяжите ник, чтобы работать со списками доступа.'}), 403
     data = request.get_json() or {}
     name = (data.get('name') or '').strip()
     if not name or len(name) > 60:
@@ -2221,6 +2263,8 @@ def state_access_list_create():
 def state_access_list_delete(list_id):
     if not session.get('user_id'):
         return jsonify({'success': False, 'error': 'Войдите в аккаунт.'}), 401
+    if not session_user_linked():
+        return jsonify({'success': False, 'error': 'Привяжите ник, чтобы работать со списками доступа.'}), 403
     if not delete_state_access_list(session['user_id'], list_id):
         return jsonify({'success': False, 'error': 'Список не найден.'}), 404
     return jsonify({'success': True, 'lists': _access_lists_payload()})
