@@ -451,6 +451,7 @@
                 <li>Игроки вашего союза заходят по аббревиатуре союза; привязка ника к рейтингу для этого не нужна.</li>
                 <li>Заявки принимаются с понедельника 01:00 до пятницы 18:00 МСК. Играют 30 сильнейших по БМ, резерв — до 10.</li>
                 <li>Сайт сам распределяет игроков (4 команды и резерв) и записывает ники в таблички на карте. Админ союза может всё поправить вручную.</li>
+                <li>Карточки команд можно перетаскивать по карте (drag-and-drop). Размер меняется, если потянуть за белый квадратик в правом нижнем углу карточки.</li>
                 <li>Карту можно скачать в PNG и отправить в мессенджере.</li>
             </ol>
             <div class="res-alliance-actions">
@@ -470,6 +471,7 @@
                 <li>Команды могут называться по-разному или отсутствовать — распределение всё равно видно в блоке «Распределение» на вкладке «Запись».</li>
                 <li>Распределение автоматически записывается в таблички на карте. Таблички можно называть по-своему и перемещать.</li>
                 <li>Админ союза может вручную поправить текст в табличках и нажать «Сохранить карту». После этого автораспределение останавливается до понедельника.</li>
+                <li>Карточки команд можно перетаскивать по карте (drag-and-drop). Размер меняется, если потянуть за белый квадратик в правом нижнем углу карточки.</li>
                 <li>Карту можно скачать в PNG и отправить в мессенджере.</li>
             </ol>
         </div>
@@ -659,11 +661,11 @@
                     <div class="field-row team-size-row">
                         <div>
                             <label for="teamWidth">Ширина</label>
-                            <input type="number" id="teamWidth" min="120" max="420" step="10" value="190">
+                            <input type="number" id="teamWidth" min="120" max="420" step="10" value="150">
                         </div>
                         <div>
                             <label for="teamHeight">Высота</label>
-                            <input type="number" id="teamHeight" min="50" max="320" step="10" value="70">
+                            <input type="number" id="teamHeight" min="50" max="320" step="10" value="60">
                         </div>
                     </div>
                     <button type="button" class="btn btn-danger" id="removeTeamBtn">Удалить команду</button>
@@ -1294,8 +1296,10 @@
             text: '',
             color: color || '#c98f86',
             target: '',
-            x: Math.max(2, Math.min(600, x - 95)),
-            y: Math.max(2, Math.min(470, y - 25)),
+            w: 150,
+            h: 60,
+            x: Math.max(2, Math.min(640, x - 75)),
+            y: Math.max(2, Math.min(480, y - 20)),
         };
         state.notes.push(note);
         selectedTeamId = note.id;
@@ -1512,7 +1516,7 @@
 
             const points = parsePolygonPoints(RENDER_POLYGONS[index]);
             const blockBox = bbox(RENDER_POLYGONS[index]);
-            const rect = {x: note.x, y: note.y, w: note.w || 190, h: note.h || 70};
+            const rect = {x: note.x, y: note.y, w: note.w || 150, h: note.h || 60};
 
             let start = rectEdgePoint(rect.x, rect.y, rect.w, rect.h, blockBox.cx, blockBox.cy);
             let end = nearestPointOnPolygon(points, start.x, start.y) || {x: blockBox.cx, y: blockBox.cy};
@@ -1630,7 +1634,7 @@
         if (pickBtn) pickBtn.disabled = !note;
         if (!note) {
             title.value = ''; text.value = ''; color.value = '#ff8c1a';
-            widthInput.value = 190; heightInput.value = 70;
+            widthInput.value = 150; heightInput.value = 60;
             if (targetSelect) renderTargetOptions('');
             renderTargetChips(null);
             hint.textContent = 'Выберите команду на карте или добавьте новую.';
@@ -1639,11 +1643,11 @@
         title.value = note.title || '';
         text.value = note.text || '';
         color.value = note.color || '#ff8c1a';
-        widthInput.value = Math.round(note.w || 190);
-        heightInput.value = Math.round(note.h || 70);
+        widthInput.value = Math.round(note.w || 150);
+        heightInput.value = Math.round(note.h || 60);
         if (targetSelect) renderTargetOptions(note.target);
         renderTargetChips(note);
-        hint.textContent = 'Команда «' + (note.title || '') + '». Можно добавить несколько объектов — стрелки появятся к каждому.';
+        hint.textContent = 'Команда «' + (note.title || '') + '». Перетаскивайте карточку по карте, размер меняйте за белый квадратик в углу. Объектов можно добавить несколько.';
     }
 
     function renderTeamNotes() {
@@ -1652,8 +1656,8 @@
             if (typeof note.y !== 'number' || Number.isNaN(note.y)) note.y = 30 + Math.floor(i / 4) * 90;
             if (!note.title) note.title = 'Команда ' + (i + 1);
             if (!note.color) note.color = '#ff8c1a';
-            note.w = Math.max(120, Math.min(420, Number(note.w) || 190));
-            note.h = Math.max(50, Math.min(320, Number(note.h) || 70));
+            note.w = Math.max(120, Math.min(420, Number(note.w) || 150));
+            note.h = Math.max(50, Math.min(320, Number(note.h) || 60));
 
             const targetNames = teamTargets(note).map(index => blockObjectName(Number(index)));
             const targetName = targetNames.join(', ');
@@ -1922,13 +1926,13 @@
         document.getElementById('teamWidth').addEventListener('input', e => {
             const note = state.notes.find(n => n.id === selectedTeamId);
             if (!note) return;
-            note.w = Math.max(120, Math.min(420, Number(e.target.value) || 190));
+            note.w = Math.max(120, Math.min(420, Number(e.target.value) || 150));
             renderMap(); setStatus('Не забудьте сохранить карту.');
         });
         document.getElementById('teamHeight').addEventListener('input', e => {
             const note = state.notes.find(n => n.id === selectedTeamId);
             if (!note) return;
-            note.h = Math.max(50, Math.min(320, Number(e.target.value) || 70));
+            note.h = Math.max(50, Math.min(320, Number(e.target.value) || 60));
             renderMap(); setStatus('Не забудьте сохранить карту.');
         });
         document.getElementById('removeTeamBtn').addEventListener('click', () => {

@@ -1339,13 +1339,13 @@ RESERVOIR_GROUP_TITLES = {
     'team4': 'Команда 4',
 }
 RESERVOIR_GROUP_POSITIONS = {
-    'sujetolog': (20, 20, 210, 90),
-    'luzhi': (20, 120, 210, 150),
-    'reserve': (20, 282, 210, 180),
-    'team1': (566, 20, 214, 110),
-    'team2': (566, 142, 214, 110),
-    'team3': (566, 264, 214, 110),
-    'team4': (566, 386, 214, 110),
+    'sujetolog': (20, 20, 170, 76),
+    'luzhi': (20, 108, 170, 120),
+    'reserve': (20, 240, 170, 150),
+    'team1': (580, 20, 170, 88),
+    'team2': (580, 120, 170, 88),
+    'team3': (580, 220, 170, 88),
+    'team4': (580, 320, 170, 88),
 }
 
 
@@ -1512,7 +1512,10 @@ def maybe_auto_distribute_reservoir(game_date, force=False):
     if not isinstance(state, dict):
         state = {}
     if state.get('week_key') != game_date:
-        state = {'week_key': game_date, 'disabled': False, 'last_run': '', 'signature': ''}
+        state = {
+            'week_key': game_date, 'disabled': False, 'last_run': '', 'signature': '',
+            'compact_v': state.get('compact_v', 0),
+        }
 
     data = get_reservoir_map_data()
     notes = data.get('notes') or []
@@ -1524,6 +1527,15 @@ def maybe_auto_distribute_reservoir(game_date, force=False):
         notes = cleaned
         data['notes'] = notes
         save_reservoir_map_data(data)
+
+    if state.get('compact_v') != 1:
+        for note in notes:
+            note['w'] = max(110, round(float(note.get('w') or 150) * 0.8))
+            note['h'] = max(50, round(float(note.get('h') or 60) * 0.8))
+        data['notes'] = notes
+        save_reservoir_map_data(data)
+        state['compact_v'] = 1
+        save_reservoir_auto_state(state)
 
     if state.get('disabled'):
         return False
@@ -1831,7 +1843,10 @@ def maybe_auto_distribute_alliance(alliance, game_date, force=False):
     if not isinstance(state, dict):
         state = {}
     if state.get('week_key') != game_date:
-        state = {'week_key': game_date, 'disabled': False, 'last_run': '', 'signature': ''}
+        state = {
+            'week_key': game_date, 'disabled': False, 'last_run': '', 'signature': '',
+            'compact_v': state.get('compact_v', 0),
+        }
 
     data = get_alliance_map_data(alliance_id)
     notes = data.get('notes') or []
@@ -1851,6 +1866,15 @@ def maybe_auto_distribute_alliance(alliance, game_date, force=False):
     if created_defaults or renamed_specials or blocks_seeded:
         data['notes'] = notes
         save_alliance_map_data(alliance_id, data)
+
+    if state.get('compact_v') != 1:
+        for note in notes:
+            note['w'] = max(110, round(float(note.get('w') or 150) * 0.8))
+            note['h'] = max(50, round(float(note.get('h') or 60) * 0.8))
+        data['notes'] = notes
+        save_alliance_map_data(alliance_id, data)
+        state['compact_v'] = 1
+        save_alliance_auto_state(alliance_id, state)
 
     if state.get('disabled'):
         return False
