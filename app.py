@@ -4,7 +4,7 @@ import gzip
 import json
 import mimetypes
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import wraps
 from io import BytesIO
 from flask import (Flask, render_template, request, redirect, url_for,
@@ -1341,6 +1341,27 @@ RESERVOIR_GROUP_POSITIONS = {
 }
 
 
+def reservoir_signup_deadline(game_date):
+    """Приём заявок закрывается в пятницу в 18:00 перед воскресной игрой."""
+    try:
+        game = datetime.strptime(game_date, '%Y-%m-%d')
+    except (TypeError, ValueError):
+        return None
+    friday = game - timedelta(days=2)
+    return friday.replace(hour=18, minute=0, second=0, microsecond=0)
+
+
+def reservoir_signups_open(now=None):
+    now = now or datetime.now()
+    game_date = reservoir_game_date(now)
+    deadline = reservoir_signup_deadline(game_date)
+    if not deadline:
+        return True
+    # Новый приём заявок открывается в понедельник в 01:00, когда список обнуляется.
+    cycle_start = (deadline - timedelta(days=4)).replace(hour=1, minute=0, second=0, microsecond=0)
+    return cycle_start <= now <= deadline
+
+
 def _reservoir_bm(value):
     if value is None:
         return None
@@ -1530,11 +1551,14 @@ def reservoir():
     clear_old_reservoir_signups(game_date)
     maybe_auto_distribute_reservoir(game_date)
     auto_state = get_reservoir_auto_state() or {}
+    deadline = reservoir_signup_deadline(game_date)
     return render_template(
         'reservoir.html',
         game_date=game_date,
         signups=get_reservoir_signups(game_date),
         my_signup=has_reservoir_signup(game_date, session['user_id']),
+        signup_open=reservoir_signups_open(),
+        signup_deadline=deadline.strftime('%d.%m %H:%M') if deadline else '',
         is_linked=bool(linked_nickname),
         linked_nickname=linked_nickname,
         is_admin=is_admin(),
@@ -1548,6 +1572,9 @@ def reservoir():
 @linked_required
 def reservoir_signup():
     game_date = reservoir_game_date()
+    if not reservoir_signups_open():
+        flash('Приём заявок на эту игру закрыт. Новые заявки — после обнуления в понедельник.')
+        return redirect(url_for('reservoir'))
     answer = (request.form.get('answer') or '').strip().lower()
     if answer == 'many_no':
         many_tp, reserve = 'no', 0

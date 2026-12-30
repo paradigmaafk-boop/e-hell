@@ -359,7 +359,7 @@
         <div class="res-info">
             <div>
                 <div class="res-info-date" id="gameDateLabel">{{ game_date }}</div>
-                <div class="res-info-note">Игра каждое воскресенье в 14:00. Заявки обнуляются в понедельник в 01:00.</div>
+                <div class="res-info-note">Игра каждое воскресенье в 14:00. Заявки обнуляются в понедельник в 01:00, приём заявок закрывается в пятницу в 18:00.</div>
             </div>
             <div class="res-info-actions">
                 {% if is_linked %}
@@ -367,11 +367,13 @@
                     <form action="/reservoir/cancel" method="post">
                         <button type="submit" class="btn">Отменить заявку</button>
                     </form>
-                    {% else %}
+                    {% elif signup_open %}
                     <button type="button" class="btn btn-primary" id="openSignupModal">Записаться на игру</button>
                     <form action="/reservoir/signup" method="post" id="signupForm" hidden>
                         <input type="hidden" name="answer" id="signupAnswer" value="many_yes">
                     </form>
+                    {% else %}
+                    <span class="res-info-note">Приём заявок закрыт (дедлайн был {{ signup_deadline }}). Новые заявки — после обнуления в понедельник.</span>
                     {% endif %}
                 {% endif %}
             </div>
