@@ -33,6 +33,17 @@
         </div>
     </header>
 
+    <nav class="nav">
+        <a href="/rating/total"><span class="nav-full">Рейтинги</span><span class="nav-short">Рейтинги</span></a>
+        <a href="/state"><span class="nav-full">Карты</span><span class="nav-short">Карты</span></a>
+        <a href="/reservoir"><span class="nav-full">Резервуар</span><span class="nav-short">Резервуар</span></a>
+        <a href="/reservoir/alliances"><span class="nav-full">Союзы</span><span class="nav-short">Союзы</span></a>
+        <a href="/calculator"><span class="nav-full">Калькулятор</span><span class="nav-short">Калькулятор</span></a>
+        {% if session.get('role') in ['admin', 'super_admin'] %}
+        <a href="/admin" class="nav-admin" title="Админ-панель">⚙</a>
+        {% endif %}
+    </nav>
+
     {% with messages = get_flashed_messages() %}
         {% if messages %}
             {% for message in messages %}<div class="flash-message">{{ message }}</div>{% endfor %}
@@ -50,6 +61,12 @@
             <div class="input-field">
                 <label for="name">Название союза</label>
                 <input type="text" id="name" name="name" required maxlength="60" placeholder="Например: Ацкое Пламя">
+            </div>
+            <div class="input-field checkbox-field">
+                <label style="display:flex; align-items:center; gap:0.5rem; text-transform:none; letter-spacing:0;">
+                    <input type="checkbox" name="assign_admin" value="1" checked>
+                    Назначить себя админом союза
+                </label>
             </div>
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary">Создать союз</button>

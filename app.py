@@ -1570,8 +1570,30 @@ def reservoir():
         return redirect(url_for('login'))
     linked_nickname = user[3] or ''
     if not linked_nickname:
-        flash('Для резервуара HEL привяжите ник или создайте свой союз.')
-        return redirect(url_for('reservoir_alliances'))
+        game_date = reservoir_game_date(_now_msk())
+        deadline = reservoir_signup_deadline(game_date)
+        return render_template(
+            'reservoir.html',
+            res_scope='empty',
+            res_empty=True,
+            res_alliance=None,
+            res_signup_url='',
+            res_cancel_url='',
+            res_map_save_url='',
+            res_can_edit=False,
+            distribution=[],
+            game_date=game_date,
+            signups=[],
+            my_signup=False,
+            signup_open=False,
+            signup_deadline=deadline.strftime('%d.%m %H:%M') if deadline else '',
+            is_linked=False,
+            linked_nickname='',
+            is_admin=False,
+            auto_disabled=False,
+            auto_last_run='',
+            map_json=json.dumps({'blocks': {}, 'notes': []}, ensure_ascii=False),
+        )
     session['linked_nickname'] = linked_nickname
     game_date = reservoir_game_date(_now_msk())
     clear_old_reservoir_signups(game_date)
@@ -1708,6 +1730,20 @@ def can_edit_alliance(alliance):
     return user_id in (alliance.get('admin_user_id'), alliance.get('owner_user_id'))
 
 
+def can_view_alliance(alliance):
+    """Копию союза видят только его участники и админ/создатель."""
+    user_id = session.get('user_id')
+    if not user_id or not alliance:
+        return False
+    if user_id in (alliance.get('admin_user_id'), alliance.get('owner_user_id')):
+        return True
+    user = get_user_by_id(user_id)
+    if not user:
+        return False
+    user_alliance = (user[11] if len(user) > 11 else '') or ''
+    return user_alliance.upper() == (alliance.get('abbr') or '').upper()
+
+
 def alliance_default_notes():
     notes = []
     for group, color in RESERVOIR_GROUP_COLORS.items():
@@ -1800,7 +1836,16 @@ def api_alliances():
 @app.route('/reservoir/alliances')
 @login_required
 def reservoir_alliances():
-    alliances = [a for a in list_alliances() if (a['abbr'] or '').upper() != 'HEL']
+    user = get_user_by_id(session['user_id'])
+    user_id = session['user_id']
+    user_abbr = ((user[11] if user and len(user) > 11 else '') or '').upper()
+    alliances = []
+    for a in list_alliances():
+        abbr = (a['abbr'] or '').upper()
+        if abbr == 'HEL':
+            continue
+        if abbr == user_abbr or user_id in (a.get('owner_user_id'), a.get('admin_user_id')):
+            alliances.append(a)
     return render_template('alliances.html', alliances=alliances)
 
 
@@ -1826,7 +1871,11 @@ def reservoir_alliance_new():
         if not alliance_id:
             flash('Не удалось создать союз. Попробуйте ещё раз.')
             return redirect(url_for('reservoir_alliance_new'))
-        flash('Союз создан! Назначьте себя админом союза, чтобы редактировать карту.')
+        if request.form.get('assign_admin'):
+            set_alliance_admin(alliance_id, session['user_id'])
+            flash('Союз создан! Вы назначены админом союза.')
+        else:
+            flash('Союз создан! Назначьте себя админом союза, чтобы редактировать карту.')
         return redirect(url_for('reservoir_alliance', abbr=abbr))
     return render_template('alliance_new.html')
 
@@ -1844,6 +1893,9 @@ def _load_alliance_or_404(abbr):
 def reservoir_alliance(abbr):
     alliance = _load_alliance_or_404(abbr)
     if not alliance:
+        return redirect(url_for('reservoir_alliances'))
+    if not can_view_alliance(alliance):
+        flash('Эта копия резервуара доступна только участникам союза ' + alliance['abbr'] + '.')
         return redirect(url_for('reservoir_alliances'))
     user = get_user_by_id(session['user_id'])
     game_date = reservoir_game_date(_now_msk())
@@ -1882,6 +1934,9 @@ def reservoir_alliance_signup(abbr):
     alliance = _load_alliance_or_404(abbr)
     if not alliance:
         return redirect(url_for('reservoir_alliances'))
+    if not can_view_alliance(alliance):
+        flash('Подавать заявки могут только участники союза ' + alliance['abbr'] + '.')
+        return redirect(url_for('reservoir_alliances'))
     game_date = reservoir_game_date(_now_msk())
     if not reservoir_signups_open():
         flash('Приём заявок на эту игру закрыт. Новые заявки — после обнуления в понедельник.')
@@ -1904,6 +1959,9 @@ def reservoir_alliance_signup(abbr):
 def reservoir_alliance_cancel(abbr):
     alliance = _load_alliance_or_404(abbr)
     if not alliance:
+        return redirect(url_for('reservoir_alliances'))
+    if not can_view_alliance(alliance):
+        flash('Отменять заявку могут только участники союза ' + alliance['abbr'] + '.')
         return redirect(url_for('reservoir_alliances'))
     game_date = reservoir_game_date(_now_msk())
     remove_alliance_signup(alliance['id'], game_date, session['user_id'])

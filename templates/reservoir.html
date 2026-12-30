@@ -347,7 +347,7 @@
         {% endif %}
     </nav>
 
-    {% set default_tab = 'instruction' if res_alliance else 'signup' %}
+    {% set default_tab = 'instruction' if (res_alliance or res_empty) else 'signup' %}
     <div class="page-head">
         {% if res_alliance %}
         <h1 class="page-title">{{ res_alliance.name }} <span class="res-alliance-abbr">{{ res_alliance.abbr }}</span></h1>
@@ -375,7 +375,7 @@
     </div>
 
     <div class="res-tabs">
-        {% if res_alliance %}
+        {% if res_alliance or res_empty %}
         <button type="button" class="res-tab {% if default_tab == 'instruction' %}active{% endif %}" data-res-tab="instruction">Инструкция</button>
         {% endif %}
         <button type="button" class="res-tab {% if default_tab == 'signup' %}active{% endif %}" data-res-tab="signup">Запись</button>
@@ -403,8 +403,27 @@
         </div>
     </div>
 
-    {% if res_alliance %}
+    {% if res_alliance or res_empty %}
     <section class="res-pane" id="resInstructionPane" {% if default_tab != 'instruction' %}hidden{% endif %}>
+        {% if res_empty %}
+        <div class="res-info res-instruction">
+            <h2>Резервуар: с чего начать</h2>
+            <p>У вас пока нет союза или к нему не привязан ник. Создайте свой союз — появится отдельная копия раздела с заявками и картой.</p>
+            <ol>
+                <li>Нажмите «Создать свой союз».</li>
+                <li>Укажите название и аббревиатуру из 3 латинских букв.</li>
+                <li>Поставьте галочку «Назначить себя админом союза» — после этого можно подавать заявки и рисовать карту.</li>
+                <li>Игроки вашего союза заходят по аббревиатуре союза; привязка ника к рейтингу для этого не нужна.</li>
+                <li>Заявки принимаются с понедельника 01:00 до пятницы 18:00 МСК. Играют 30 сильнейших по БМ, резерв — до 10.</li>
+                <li>Сайт сам распределяет игроков (суетолог, лужи, 4 команды) и записывает ники в таблички на карте. Админ союза может всё поправить вручную.</li>
+                <li>Карту можно скачать в PNG и отправить в мессенджере.</li>
+            </ol>
+            <div class="res-alliance-actions">
+                <a href="/reservoir/alliances/new" class="btn btn-primary">Создать свой союз</a>
+                <a href="/reservoir/alliances" class="btn">Все мои союзы</a>
+            </div>
+        </div>
+        {% else %}
         <div class="res-info res-instruction">
             <h2>Как работать с разделом «Резервуар» вашего союза</h2>
             <ol>
@@ -420,6 +439,7 @@
                 <li>Карту можно скачать в PNG и отправить в мессенджере.</li>
             </ol>
         </div>
+        {% endif %}
     </section>
     {% endif %}
 
@@ -478,7 +498,15 @@
         </div>
         {% else %}
         <div class="res-info" style="margin-top:1rem;">
+            {% if res_empty %}
+            <div class="res-info-note">Чтобы подавать заявки, создайте свой союз или выберите существующий.</div>
+            <div class="res-alliance-actions">
+                <a href="/reservoir/alliances/new" class="btn btn-primary">Создать свой союз</a>
+                <a href="/reservoir/alliances" class="btn">Все мои союзы</a>
+            </div>
+            {% else %}
             <div class="res-info-note">Чтобы видеть список заявок и записываться, привяжите никнейм в личном кабинете.</div>
+            {% endif %}
         </div>
         {% endif %}
 
