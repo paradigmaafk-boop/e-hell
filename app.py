@@ -1382,10 +1382,10 @@ def _reservoir_bm(value):
 def reservoir_auto_assignments(game_date, signups=None):
     """Считает распределение заявок по группам.
 
-    Суетолог — лучший по БМ среди тех, у кого много телепортов.
-    Лужи — следующие четыре игрока с телепортами.
-    Резерв — все, кто выбрал резерв.
-    Остальные равномерно раскладываются по четырём командам по БМ.
+    Играют максимум 30 человек (по БМ), в резерве — максимум 10.
+    Суетолог — лучший по БМ среди играющих с телепортами.
+    Лужи — четверо играющих с телепортами и самым маленьким БМ.
+    Остальные играющие равномерно раскладываются по четырём командам.
     """
     signups = signups if signups is not None else get_reservoir_signups(game_date)
     players = []
@@ -1404,7 +1404,19 @@ def reservoir_auto_assignments(game_date, signups=None):
 
     groups = {key: [] for key in RESERVOIR_GROUP_COLORS}
     used = set()
-    many = [p for p in players if p['many_tp'] == 'yes' and not p['reserve']]
+
+    reserve_chosen = [p for p in players if p['reserve']]
+    non_reserve = [p for p in players if not p['reserve']]
+    playing_pool = non_reserve[:30]
+    overflow = non_reserve[30:40]
+
+    reserve_pool = reserve_chosen + overflow
+    reserve_pool.sort(key=lambda p: p['bm'] if p['bm'] is not None else float('-inf'), reverse=True)
+    for player in reserve_pool[:10]:
+        groups['reserve'].append(player)
+        used.add(player['user_id'])
+
+    many = [p for p in playing_pool if p['many_tp'] == 'yes' and p['user_id'] not in used]
 
     if many:
         groups['sujetolog'].append(many[0])
@@ -1418,7 +1430,7 @@ def reservoir_auto_assignments(game_date, signups=None):
     else:
         # Если никто не выбрал «много телепортов»: суетолог — лучший по БМ,
         # а в лужи идут игроки с самым маленьким БМ.
-        candidates = [p for p in players if not p['reserve']]
+        candidates = [p for p in playing_pool if p['user_id'] not in used]
         if candidates:
             groups['sujetolog'].append(candidates[0])
             used.add(candidates[0]['user_id'])
@@ -1428,15 +1440,7 @@ def reservoir_auto_assignments(game_date, signups=None):
                 groups['luzhi'].append(player)
                 used.add(player['user_id'])
 
-    remaining = []
-    for player in players:
-        if player['user_id'] in used:
-            continue
-        if player['reserve']:
-            groups['reserve'].append(player)
-        else:
-            remaining.append(player)
-
+    remaining = [p for p in playing_pool if p['user_id'] not in used]
     for index, player in enumerate(remaining):
         groups['team%d' % (index % 4 + 1)].append(player)
 
@@ -1483,7 +1487,7 @@ def maybe_auto_distribute_reservoir(game_date, force=False):
         return False
 
     signups = get_reservoir_signups(game_date)
-    signature = 'v3|' + '|'.join(
+    signature = 'v4|' + '|'.join(
         '%s:%s:%s:%s' % (row[1], row[6] or '', row[7] or 0, row[5] or '')
         for row in signups
     )
@@ -1557,6 +1561,7 @@ def reservoir():
     maybe_auto_distribute_reservoir(game_date)
     auto_state = get_reservoir_auto_state() or {}
     deadline = reservoir_signup_deadline(game_date)
+    seconds_left = max(0, int((deadline - _now_msk()).total_seconds())) if deadline else 0
     return render_template(
         'reservoir.html',
         game_date=game_date,
@@ -1564,6 +1569,7 @@ def reservoir():
         my_signup=has_reservoir_signup(game_date, session['user_id']),
         signup_open=reservoir_signups_open(),
         signup_deadline=deadline.strftime('%d.%m %H:%M') if deadline else '',
+        signup_seconds_left=seconds_left,
         is_linked=bool(linked_nickname),
         linked_nickname=linked_nickname,
         is_admin=is_admin(),
