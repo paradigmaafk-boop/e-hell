@@ -29,6 +29,28 @@
         }
         .res-info-date { font-family: 'Forum', serif; font-size: 1.15rem; color: var(--accent-warm); }
         .res-info-note { color: var(--muted); font-size: 0.78rem; }
+        .res-alliance-abbr {
+            display: inline-block; padding: 0.1rem 0.45rem; border-radius: 999px;
+            background: rgba(255,184,0,0.16); color: var(--accent-warm); font-size: 0.7rem;
+            letter-spacing: 1px; vertical-align: middle;
+        }
+        .res-alliance-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.7rem; }
+        .res-alliance-badge {
+            padding: 0.35rem 0.6rem; border: 1px solid var(--line); border-radius: 7px;
+            color: var(--dim); font-size: 0.76rem;
+        }
+        .res-instruction h2 { font-family: 'Forum', serif; font-size: 1.15rem; color: var(--accent-warm); margin: 0 0 0.7rem; }
+        .res-instruction ol { margin: 0; padding-left: 1.3rem; color: var(--muted); font-size: 0.86rem; line-height: 1.65; }
+        .res-instruction li { margin-bottom: 0.35rem; }
+        .res-distribution { margin-top: 1.2rem; }
+        .res-distribution h3 { font-family: 'Forum', serif; font-size: 1.1rem; color: var(--accent-warm); margin: 0 0 0.6rem; font-weight: 400; }
+        .res-distribution-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.6rem; }
+        .res-distribution-card {
+            padding: 0.6rem 0.7rem; border: 1px solid var(--line-soft); border-radius: 9px;
+            background: rgba(10,5,3,0.45);
+        }
+        .res-distribution-title { color: var(--accent-warm); font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 0.3rem; }
+        .res-distribution-players { color: var(--text); font-size: 0.82rem; line-height: 1.45; overflow-wrap: anywhere; }
         .res-info-actions { margin-left: auto; display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
         .res-table-wrap { border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; margin-top: 1rem; }
@@ -317,20 +339,46 @@
         {% if state_available %}
         <a href="/state"><span class="nav-full">Карты</span><span class="nav-short">Карты</span></a>
         {% endif %}
-        <a href="/reservoir" class="active"><span class="nav-full">Резервуар</span><span class="nav-short">Резервуар</span></a>
+        <a href="{% if res_alliance %}/reservoir{% else %}/reservoir{% endif %}" class="active"><span class="nav-full">Резервуар</span><span class="nav-short">Резервуар</span></a>
+        <a href="/reservoir/alliances"><span class="nav-full">Союзы</span><span class="nav-short">Союзы</span></a>
         <a href="/calculator"><span class="nav-full">Калькулятор</span><span class="nav-short">Калькулятор</span></a>
         {% if session.get('role') in ['admin', 'super_admin'] %}
         <a href="/admin" class="nav-admin" title="Админ-панель">⚙</a>
         {% endif %}
     </nav>
 
+    {% set default_tab = 'instruction' if res_alliance else 'signup' %}
     <div class="page-head">
+        {% if res_alliance %}
+        <h1 class="page-title">{{ res_alliance.name }} <span class="res-alliance-abbr">{{ res_alliance.abbr }}</span></h1>
+        <p class="page-sub">Копия раздела «Резервуар» для союза. Заявки и карта — свои.</p>
+        <div class="res-alliance-actions">
+            {% if not res_alliance.admin_user_id %}
+            <form action="/reservoir/a/{{ res_alliance.abbr }}/claim-admin" method="post">
+                <button type="submit" class="btn btn-primary">Назначить меня админом союза</button>
+            </form>
+            {% elif res_alliance.admin_user_id == session.get('user_id') %}
+            <span class="res-alliance-badge">Вы админ союза</span>
+            {% else %}
+            <span class="res-alliance-badge">Админ союза назначен</span>
+            {% endif %}
+            <a href="/reservoir/alliances" class="btn">Все союзы</a>
+        </div>
+        {% else %}
         <h1 class="page-title">Резервуар</h1>
         <p class="page-sub">Запись на игру и карта боя.</p>
+        <div class="res-alliance-actions">
+            <a href="/reservoir/alliances/new" class="btn btn-primary">Создать свой союз</a>
+            <a href="/reservoir/alliances" class="btn">Союзы</a>
+        </div>
+        {% endif %}
     </div>
 
     <div class="res-tabs">
-        <button type="button" class="res-tab active" data-res-tab="signup">Запись</button>
+        {% if res_alliance %}
+        <button type="button" class="res-tab {% if default_tab == 'instruction' %}active{% endif %}" data-res-tab="instruction">Инструкция</button>
+        {% endif %}
+        <button type="button" class="res-tab {% if default_tab == 'signup' %}active{% endif %}" data-res-tab="signup">Запись</button>
         <button type="button" class="res-tab" data-res-tab="map">Карта</button>
     </div>
 
@@ -355,7 +403,27 @@
         </div>
     </div>
 
-    <section class="res-pane" id="resSignupPane">
+    {% if res_alliance %}
+    <section class="res-pane" id="resInstructionPane" {% if default_tab != 'instruction' %}hidden{% endif %}>
+        <div class="res-info res-instruction">
+            <h2>Как работать с разделом «Резервуар» вашего союза</h2>
+            <ol>
+                <li>Игроки союза заходят по аббревиатуре <b>{{ res_alliance.abbr }}</b> и подают заявку на игру. Привязка ника к рейтингу не нужна — достаточно аккаунта на сайте.</li>
+                <li>При подаче заявки игрок отвечает на вопрос про телепорты: «много телепортов», «мало телепортов» или «иду в резерв».</li>
+                <li>Заявки принимаются с понедельника 01:00 до пятницы 18:00 МСК. В пятницу после 18:00 новые заявки не принимаются до понедельника.</li>
+                <li>Сайт сам распределяет игроков: играют 30 сильнейших по БМ 1-го отряда, в резерв попадают до 10 человек. Кто не попал — пропускает игру.</li>
+                <li>Суетолог — лучший по БМ среди игроков с телепортами. Если телепортов нет ни у кого — просто лучший по БМ.</li>
+                <li>Лужи — четверо игроков с телепортами и самым маленьким БМ. Если телепортов нет — четверо с самым маленьким БМ.</li>
+                <li>Остальные играющие равномерно раскладываются по четырём командам по БМ.</li>
+                <li>Распределение автоматически записывается в таблички на карте. Таблички можно называть по-своему и перемещать. Если команд или суетолога нет — просто не создавайте такие таблички, распределение всё равно будет видно в блоке «Распределение» на вкладке «Запись».</li>
+                <li>Админ союза может вручную поправить текст в табличках и нажать «Сохранить карту». После этого автораспределение останавливается до понедельника.</li>
+                <li>Карту можно скачать в PNG и отправить в мессенджере.</li>
+            </ol>
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="res-pane" id="resSignupPane" {% if default_tab != 'signup' %}hidden{% endif %}>
         <div class="res-info">
             <div>
                 <div class="res-info-date" id="gameDateLabel">{{ game_date }}</div>
@@ -364,12 +432,12 @@
             <div class="res-info-actions">
                 {% if is_linked %}
                     {% if my_signup %}
-                    <form action="/reservoir/cancel" method="post">
+                    <form action="{{ res_cancel_url }}" method="post">
                         <button type="submit" class="btn">Отменить заявку</button>
                     </form>
                     {% elif signup_open %}
                     <button type="button" class="btn btn-primary" id="openSignupModal">Записаться на игру</button>
-                    <form action="/reservoir/signup" method="post" id="signupForm" hidden>
+                    <form action="{{ res_signup_url }}" method="post" id="signupForm" hidden>
                         <input type="hidden" name="answer" id="signupAnswer" value="many_yes">
                     </form>
                     {% else %}
@@ -413,6 +481,22 @@
             <div class="res-info-note">Чтобы видеть список заявок и записываться, привяжите никнейм в личном кабинете.</div>
         </div>
         {% endif %}
+
+        {% if distribution %}
+        <div class="res-distribution">
+            <h3>Распределение</h3>
+            <div class="res-distribution-grid">
+                {% for group in distribution %}
+                <div class="res-distribution-card">
+                    <div class="res-distribution-title">{{ group.title }}</div>
+                    <div class="res-distribution-players">
+                        {% if group.players %}{{ group.players|join(', ') }}{% else %}—{% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
     </section>
 
     <section class="res-pane" id="resMapPane" hidden>
@@ -428,6 +512,7 @@
                 {% if is_admin %}
                 <div class="map-save-row">
                     <button type="button" class="btn btn-primary" id="resMapSave">Сохранить карту</button>
+                    <button type="button" class="btn" id="resMapExport">Скачать PNG</button>
                     <span class="map-status" id="resMapStatus"></span>
                 </div>
                 <div class="map-auto-note">
@@ -530,6 +615,8 @@
 <script>
     window.RES_MAP_DATA = {{ map_json|safe }};
     window.RES_CAN_EDIT = {{ is_admin|tojson }};
+    window.RES_MAP_SAVE_URL = {{ (res_map_save_url or '/reservoir/map/save')|tojson }};
+    window.RES_DEFAULT_TAB = {{ ('instruction' if res_alliance else 'signup')|tojson }};
 </script>
 <script>
 (function () {
@@ -1624,6 +1711,8 @@
 
     function showResTab(tab) {
         document.querySelectorAll('.res-tab').forEach(b => b.classList.toggle('active', b.dataset.resTab === tab));
+        const instructionPane = document.getElementById('resInstructionPane');
+        if (instructionPane) instructionPane.hidden = tab !== 'instruction';
         document.getElementById('resSignupPane').hidden = tab !== 'signup';
         document.getElementById('resMapPane').hidden = tab !== 'map';
         if (tab === 'map') {
@@ -1727,7 +1816,7 @@
         document.getElementById('resMapSave').addEventListener('click', async () => {
             setStatus('Сохраняем…');
             try {
-                const res = await fetch('/reservoir/map/save', {
+                const res = await fetch(window.RES_MAP_SAVE_URL || '/reservoir/map/save', {
                     method: 'POST', headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify(state)
                 });
@@ -1737,6 +1826,39 @@
             } catch (e) {
                 setStatus(e.message || 'Не удалось сохранить карту.', true);
             }
+        });
+    }
+
+    const exportBtn = document.getElementById('resMapExport');
+    if (exportBtn) {
+        exportBtn.addEventListener('click', () => {
+            const source = document.getElementById('resMapSvg');
+            if (!source) return;
+            const clone = source.cloneNode(true);
+            clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+            clone.setAttribute('width', '1600');
+            clone.setAttribute('height', '1088');
+            const xml = new XMLSerializer().serializeToString(clone);
+            const svgBlob = new Blob([xml], {type: 'image/svg+xml;charset=utf-8'});
+            const url = URL.createObjectURL(svgBlob);
+            const image = new Image();
+            image.onload = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = 1600;
+                canvas.height = 1088;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#edd9a8';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+                URL.revokeObjectURL(url);
+                const link = document.createElement('a');
+                const abbr = {{ (res_alliance.abbr if res_alliance else 'HEL')|tojson }};
+                link.download = 'reservoir-' + abbr + '.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            };
+            image.onerror = () => { URL.revokeObjectURL(url); setStatus('Не удалось сохранить PNG.', true); };
+            image.src = url;
         });
     }
 
@@ -1753,10 +1875,10 @@
         renderPastels();
     }
     const initialTab = new URLSearchParams(window.location.search).get('tab');
-    if (initialTab === 'map') {
-        showResTab('map');
+    if (initialTab === 'map' || initialTab === 'signup' || initialTab === 'instruction') {
+        showResTab(initialTab);
     } else {
-        showResTab('signup');
+        showResTab(window.RES_DEFAULT_TAB || 'signup');
     }
 })();
 </script>

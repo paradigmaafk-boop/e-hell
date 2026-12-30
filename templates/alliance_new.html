@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Создать союз | [HEL] Ацкое Пламя</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <style>
+        .form-card {
+            max-width: 520px; margin: 1.2rem auto; padding: 1.3rem 1.4rem;
+            border: 1px solid var(--line); border-radius: 14px; background: rgba(10,5,3,0.55);
+        }
+        .form-card h1 { font-family: 'Forum', serif; font-size: 1.4rem; color: var(--accent-warm); margin: 0 0 0.4rem; }
+        .form-card p { color: var(--muted); font-size: 0.84rem; margin: 0 0 1rem; }
+        .form-card .input-field { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.8rem; }
+        .form-card label { color: var(--dim); font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase; }
+        .form-card input {
+            padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: 8px;
+            background: rgba(10,5,3,0.8); color: var(--text); font: inherit;
+        }
+        .form-actions { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.6rem; }
+        .form-actions .btn { width: 100%; }
+    </style>
+</head>
+<body>
+<div class="page">
+    <header class="header">
+        <a href="/" class="brand"><div class="brand-text"><span class="brand-name">[HEL] Ацкое Пламя</span></div></a>
+        <div class="header-right">
+            <a href="/reservoir/alliances" class="link-btn header-link">Все союзы</a>
+            <a href="/reservoir" class="link-btn header-link">Резервуар</a>
+        </div>
+    </header>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}<div class="flash-message">{{ message }}</div>{% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="form-card">
+        <h1>Создать свой союз</h1>
+        <p>После создания откроется копия раздела «Резервуар»: своя инструкция, заявки и карта. Нажмите «Назначить меня админом союза», чтобы редактировать карту.</p>
+        <form method="POST" autocomplete="off">
+            <div class="input-field">
+                <label for="abbr">Аббревиатура союза</label>
+                <input type="text" id="abbr" name="abbr" required maxlength="3" placeholder="HEL" pattern="[A-Za-z]{3}">
+            </div>
+            <div class="input-field">
+                <label for="name">Название союза</label>
+                <input type="text" id="name" name="name" required maxlength="60" placeholder="Например: Ацкое Пламя">
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Создать союз</button>
+                <a href="/reservoir/alliances" class="btn">Отмена</a>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+(function () {
+    var abbr = document.getElementById('abbr');
+    if (abbr) {
+        abbr.addEventListener('input', function () {
+            this.value = this.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
+        });
+    }
+})();
+</script>
+</body>
+</html>

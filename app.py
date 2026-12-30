@@ -64,6 +64,11 @@ from database import (
     has_reservoir_signup, add_reservoir_signup, remove_reservoir_signup,
     get_reservoir_map_data, save_reservoir_map_data,
     get_reservoir_auto_state, save_reservoir_auto_state,
+    create_alliance, get_alliance_by_abbr, get_alliance_by_id, list_alliances,
+    set_alliance_admin, get_alliance_map_data, save_alliance_map_data,
+    get_alliance_auto_state, save_alliance_auto_state,
+    get_alliance_signups, has_alliance_signup, add_alliance_signup,
+    remove_alliance_signup, clear_old_alliance_signups,
     delete_state_map, delete_all_state_maps,
 )
 from werkzeug.utils import secure_filename
@@ -1464,6 +1469,35 @@ def _reservoir_note_group(note):
     return ''
 
 
+def apply_reservoir_groups(notes, groups, has_players):
+    """Раскладывает игроков по существующим табличкам карты."""
+    assigned = {}
+    for note in notes:
+        group = _reservoir_note_group(note)
+        if group and group not in assigned:
+            assigned[group] = note
+
+    unfilled = [g for g in ('team1', 'team2', 'team3', 'team4', 'sujetolog', 'luzhi', 'reserve')
+                if g not in assigned]
+    for note in notes:
+        if note in assigned.values():
+            continue
+        if not unfilled:
+            break
+        assigned[unfilled.pop(0)] = note
+
+    for group in RESERVOIR_GROUP_COLORS:
+        note = assigned.get(group)
+        if not note:
+            continue
+        players = groups.get(group) or []
+        note['text'] = ', '.join(p['nickname'] for p in players) if has_players else ''
+        if players:
+            needed = 46 + len(players) * 15
+            note['h'] = max(float(note.get('h') or 70), min(320, needed))
+    return notes
+
+
 def maybe_auto_distribute_reservoir(game_date, force=False):
     """Пересчитывает и записывает распределение в существующие таблички карты."""
     state = get_reservoir_auto_state()
@@ -1502,30 +1536,7 @@ def maybe_auto_distribute_reservoir(game_date, force=False):
 
     groups, has_players = reservoir_auto_assignments(game_date, signups)
 
-    assigned = {}
-    for note in notes:
-        group = _reservoir_note_group(note)
-        if group and group not in assigned:
-            assigned[group] = note
-
-    unfilled = [g for g in ('team1', 'team2', 'team3', 'team4', 'sujetolog', 'luzhi', 'reserve')
-                if g not in assigned]
-    for note in notes:
-        if note in assigned.values():
-            continue
-        if not unfilled:
-            break
-        assigned[unfilled.pop(0)] = note
-
-    for group in RESERVOIR_GROUP_COLORS:
-        note = assigned.get(group)
-        if not note:
-            continue
-        players = groups.get(group) or []
-        note['text'] = ', '.join(p['nickname'] for p in players) if has_players else ''
-        if players:
-            needed = 46 + len(players) * 15
-            note['h'] = max(float(note.get('h') or 70), min(320, needed))
+    notes = apply_reservoir_groups(notes, groups, has_players)
 
     data['notes'] = notes
     save_reservoir_map_data(data)
@@ -1561,10 +1572,19 @@ def reservoir():
     maybe_auto_distribute_reservoir(game_date)
     auto_state = get_reservoir_auto_state() or {}
     deadline = reservoir_signup_deadline(game_date)
+    signups = get_reservoir_signups(game_date)
+    groups, _has_players = reservoir_auto_assignments(game_date, signups)
     return render_template(
         'reservoir.html',
+        res_scope='main',
+        res_alliance=None,
+        res_signup_url=url_for('reservoir_signup'),
+        res_cancel_url=url_for('reservoir_cancel'),
+        res_map_save_url=url_for('reservoir_map_save'),
+        res_can_edit=is_admin(),
+        distribution=alliance_distribution_payload(groups) if is_admin() else [],
         game_date=game_date,
-        signups=get_reservoir_signups(game_date),
+        signups=signups,
         my_signup=has_reservoir_signup(game_date, session['user_id']),
         signup_open=reservoir_signups_open(),
         signup_deadline=deadline.strftime('%d.%m %H:%M') if deadline else '',
@@ -1607,26 +1627,25 @@ def reservoir_cancel():
     return redirect(url_for('reservoir'))
 
 
-@app.route('/reservoir/map/save', methods=['POST'])
-@admin_required
-def reservoir_map_save():
-    data = request.get_json(silent=True)
+def _clean_reservoir_map_payload(data):
+    """Проверяет и чистит данные карты Резервуара."""
     if not isinstance(data, dict):
-        return jsonify({'success': False, 'error': 'Некорректные данные карты.'}), 400
+        return None, 'Некорректные данные карты.'
     blocks = data.get('blocks')
     notes = data.get('notes')
     if not isinstance(blocks, dict) or not isinstance(notes, list):
-        return jsonify({'success': False, 'error': 'Некорректные данные карты.'}), 400
+        return None, 'Некорректные данные карты.'
     if len(notes) > 200:
-        return jsonify({'success': False, 'error': 'Слишком много заметок.'}), 400
+        return None, 'Слишком много заметок.'
     clean_blocks = {}
     for key, value in blocks.items():
         if not str(key).isdigit() or not isinstance(value, dict):
             continue
-        icon = str(value.get('icon') or '')[:40]
-        text = str(value.get('text') or '')[:80]
-        color = str(value.get('color') or '')[:20]
-        clean_blocks[str(key)] = {'icon': icon, 'text': text, 'color': color}
+        clean_blocks[str(key)] = {
+            'icon': str(value.get('icon') or '')[:40],
+            'text': str(value.get('text') or '')[:80],
+            'color': str(value.get('color') or '')[:20],
+        }
     clean_notes = []
     for note in notes[:200]:
         if not isinstance(note, dict):
@@ -1657,10 +1676,262 @@ def reservoir_map_save():
             'w': max(120, min(420, w)),
             'h': max(50, min(320, h)),
         })
-    if not save_reservoir_map_data({'blocks': clean_blocks, 'notes': clean_notes}):
+    return {'blocks': clean_blocks, 'notes': clean_notes}, None
+
+
+@app.route('/reservoir/map/save', methods=['POST'])
+@admin_required
+def reservoir_map_save():
+    clean, error = _clean_reservoir_map_payload(request.get_json(silent=True))
+    if error:
+        return jsonify({'success': False, 'error': error}), 400
+    if not save_reservoir_map_data(clean):
         return jsonify({'success': False, 'error': 'Не удалось сохранить карту.'}), 500
     disable_auto_distribution()
     return jsonify({'success': True})
+
+
+# ============================================================
+# СОЮЗЫ: КОПИИ РАЗДЕЛА «РЕЗЕРВУАР»
+# ============================================================
+
+def can_edit_alliance(alliance):
+    user_id = session.get('user_id')
+    if not user_id or not alliance:
+        return False
+    return user_id in (alliance.get('admin_user_id'), alliance.get('owner_user_id'))
+
+
+def alliance_default_notes():
+    notes = []
+    for group, color in RESERVOIR_GROUP_COLORS.items():
+        x, y, w, h = RESERVOIR_GROUP_POSITIONS[group]
+        notes.append({
+            'id': 'auto-' + group,
+            'title': RESERVOIR_GROUP_TITLES[group],
+            'text': '',
+            'color': color,
+            'target': '',
+            'group': group,
+            'x': x, 'y': y, 'w': w, 'h': h,
+        })
+    return notes
+
+
+def maybe_auto_distribute_alliance(alliance, game_date, force=False):
+    """Автораспределение для копии союза."""
+    alliance_id = alliance['id']
+    state = get_alliance_auto_state(alliance_id)
+    if not isinstance(state, dict):
+        state = {}
+    if state.get('week_key') != game_date:
+        state = {'week_key': game_date, 'disabled': False, 'last_run': '', 'signature': ''}
+
+    data = get_alliance_map_data(alliance_id)
+    notes = data.get('notes') or []
+    created_defaults = False
+    if not notes:
+        notes = alliance_default_notes()
+        created_defaults = True
+
+    if state.get('disabled'):
+        if created_defaults:
+            data['notes'] = notes
+            save_alliance_map_data(alliance_id, data)
+        return False
+
+    signups = get_alliance_signups(alliance_id, game_date)
+    signature = 'a1|' + '|'.join(
+        '%s:%s:%s:%s' % (row[1], row[6] or '', row[7] or 0, row[5] or '')
+        for row in signups
+    )
+    last_run = state.get('last_run') or ''
+    if not force and state.get('signature') == signature and last_run:
+        try:
+            last_dt = datetime.strptime(last_run[:19], '%Y-%m-%d %H:%M:%S')
+            if (datetime.now() - last_dt).total_seconds() < 2 * 60 * 60:
+                return False
+        except ValueError:
+            pass
+
+    groups, has_players = reservoir_auto_assignments(game_date, signups)
+    notes = apply_reservoir_groups(notes, groups, has_players)
+    data['notes'] = notes
+    save_alliance_map_data(alliance_id, data)
+
+    state['last_run'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    state['week_key'] = game_date
+    state['signature'] = signature
+    save_alliance_auto_state(alliance_id, state)
+    return True
+
+
+def alliance_distribution_payload(groups):
+    payload = []
+    order = ['sujetolog', 'luzhi'] + ['team%d' % i for i in range(1, 5)] + ['reserve']
+    for key in order:
+        players = groups.get(key) or []
+        payload.append({
+            'key': key,
+            'title': RESERVOIR_GROUP_TITLES.get(key, key),
+            'players': [p['nickname'] for p in players],
+        })
+    return payload
+
+
+@app.route('/api/alliances')
+def api_alliances():
+    return jsonify({
+        'success': True,
+        'alliances': [{'abbr': a['abbr'], 'name': a['name']} for a in list_alliances()],
+    })
+
+
+@app.route('/reservoir/alliances')
+@login_required
+def reservoir_alliances():
+    return render_template('alliances.html', alliances=list_alliances())
+
+
+@app.route('/reservoir/alliances/new', methods=['GET', 'POST'])
+@login_required
+def reservoir_alliance_new():
+    if request.method == 'POST':
+        abbr = (request.form.get('abbr') or '').strip().upper()
+        name = (request.form.get('name') or '').strip()
+        if not re.fullmatch(r'[A-Za-z]{3}', abbr):
+            flash('Аббревиатура союза должна состоять ровно из 3 латинских букв.')
+            return redirect(url_for('reservoir_alliance_new'))
+        if len(name) < 2 or len(name) > 60:
+            flash('Название союза — от 2 до 60 символов.')
+            return redirect(url_for('reservoir_alliance_new'))
+        if get_alliance_by_abbr(abbr):
+            flash('Союз с такой аббревиатурой уже существует.')
+            return redirect(url_for('reservoir_alliance_new'))
+        alliance_id = create_alliance(abbr, name, session['user_id'])
+        if not alliance_id:
+            flash('Не удалось создать союз. Попробуйте ещё раз.')
+            return redirect(url_for('reservoir_alliance_new'))
+        flash('Союз создан! Назначьте себя админом союза, чтобы редактировать карту.')
+        return redirect(url_for('reservoir_alliance', abbr=abbr))
+    return render_template('alliance_new.html')
+
+
+def _load_alliance_or_404(abbr):
+    alliance = get_alliance_by_abbr(abbr)
+    if not alliance:
+        flash('Союз не найден.')
+        return None
+    return alliance
+
+
+@app.route('/reservoir/a/<abbr>')
+@login_required
+def reservoir_alliance(abbr):
+    alliance = _load_alliance_or_404(abbr)
+    if not alliance:
+        return redirect(url_for('reservoir_alliances'))
+    user = get_user_by_id(session['user_id'])
+    game_date = reservoir_game_date(_now_msk())
+    clear_old_alliance_signups(game_date)
+    maybe_auto_distribute_alliance(alliance, game_date)
+    signups = get_alliance_signups(alliance['id'], game_date)
+    groups, has_players = reservoir_auto_assignments(game_date, signups)
+    deadline = reservoir_signup_deadline(game_date)
+    can_edit = can_edit_alliance(alliance)
+    return render_template(
+        'reservoir.html',
+        res_scope='alliance',
+        res_alliance=alliance,
+        res_signup_url=url_for('reservoir_alliance_signup', abbr=alliance['abbr']),
+        res_cancel_url=url_for('reservoir_alliance_cancel', abbr=alliance['abbr']),
+        res_map_save_url=url_for('reservoir_alliance_map_save', abbr=alliance['abbr']),
+        res_can_edit=can_edit,
+        distribution=alliance_distribution_payload(groups),
+        game_date=game_date,
+        signups=signups,
+        my_signup=has_alliance_signup(alliance['id'], game_date, session['user_id']),
+        signup_open=reservoir_signups_open(),
+        signup_deadline=deadline.strftime('%d.%m %H:%M') if deadline else '',
+        is_linked=True,
+        linked_nickname=((user[3] if user else '') or (user[1] if user else '')),
+        is_admin=can_edit,
+        auto_disabled=bool((get_alliance_auto_state(alliance['id']) or {}).get('disabled')),
+        auto_last_run=(get_alliance_auto_state(alliance['id']) or {}).get('last_run') or '',
+        map_json=json.dumps(get_alliance_map_data(alliance['id']), ensure_ascii=False),
+    )
+
+
+@app.route('/reservoir/a/<abbr>/signup', methods=['POST'])
+@login_required
+def reservoir_alliance_signup(abbr):
+    alliance = _load_alliance_or_404(abbr)
+    if not alliance:
+        return redirect(url_for('reservoir_alliances'))
+    game_date = reservoir_game_date(_now_msk())
+    if not reservoir_signups_open():
+        flash('Приём заявок на эту игру закрыт. Новые заявки — после обнуления в понедельник.')
+        return redirect(url_for('reservoir_alliance', abbr=alliance['abbr']))
+    answer = (request.form.get('answer') or '').strip().lower()
+    if answer == 'many_no':
+        many_tp, reserve = 'no', 0
+    elif answer == 'reserve':
+        many_tp, reserve = '', 1
+    else:
+        many_tp, reserve = 'yes', 0
+    add_alliance_signup(alliance['id'], game_date, session['user_id'], many_tp, reserve)
+    maybe_auto_distribute_alliance(alliance, game_date, force=True)
+    flash('Заявка сохранена.')
+    return redirect(url_for('reservoir_alliance', abbr=alliance['abbr']))
+
+
+@app.route('/reservoir/a/<abbr>/cancel', methods=['POST'])
+@login_required
+def reservoir_alliance_cancel(abbr):
+    alliance = _load_alliance_or_404(abbr)
+    if not alliance:
+        return redirect(url_for('reservoir_alliances'))
+    game_date = reservoir_game_date(_now_msk())
+    remove_alliance_signup(alliance['id'], game_date, session['user_id'])
+    maybe_auto_distribute_alliance(alliance, game_date, force=True)
+    flash('Заявка отменена.')
+    return redirect(url_for('reservoir_alliance', abbr=alliance['abbr']))
+
+
+@app.route('/reservoir/a/<abbr>/map/save', methods=['POST'])
+@login_required
+def reservoir_alliance_map_save(abbr):
+    alliance = _load_alliance_or_404(abbr)
+    if not alliance:
+        return jsonify({'success': False, 'error': 'Союз не найден.'}), 404
+    if not can_edit_alliance(alliance):
+        return jsonify({'success': False, 'error': 'Редактировать карту может только админ союза.'}), 403
+    clean, error = _clean_reservoir_map_payload(request.get_json(silent=True))
+    if error:
+        return jsonify({'success': False, 'error': error}), 400
+    if not save_alliance_map_data(alliance['id'], clean):
+        return jsonify({'success': False, 'error': 'Не удалось сохранить карту.'}), 500
+    state = get_alliance_auto_state(alliance['id']) or {}
+    state['week_key'] = reservoir_game_date(_now_msk())
+    state['disabled'] = True
+    save_alliance_auto_state(alliance['id'], state)
+    return jsonify({'success': True})
+
+
+@app.route('/reservoir/a/<abbr>/claim-admin', methods=['POST'])
+@login_required
+def reservoir_alliance_claim_admin(abbr):
+    alliance = _load_alliance_or_404(abbr)
+    if not alliance:
+        return redirect(url_for('reservoir_alliances'))
+    if alliance.get('admin_user_id') and alliance['admin_user_id'] != session['user_id']:
+        flash('У этого союза уже есть админ.')
+        return redirect(url_for('reservoir_alliance', abbr=alliance['abbr']))
+    if set_alliance_admin(alliance['id'], session['user_id']):
+        flash('Вы назначены админом союза.')
+    else:
+        flash('Не удалось назначить админа.')
+    return redirect(url_for('reservoir_alliance', abbr=alliance['abbr']))
 
 
 # ============================================================

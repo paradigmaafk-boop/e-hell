@@ -455,6 +455,36 @@ def init_db():
         )
     """)
 
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS alliances (
+            id SERIAL PRIMARY KEY,
+            abbr TEXT UNIQUE NOT NULL,
+            name TEXT NOT NULL,
+            owner_user_id INTEGER,
+            admin_user_id INTEGER,
+            map_data TEXT NOT NULL DEFAULT '{}',
+            auto_state TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS alliance_signups (
+            id SERIAL PRIMARY KEY,
+            alliance_id INTEGER NOT NULL,
+            week_key TEXT NOT NULL,
+            user_id INTEGER NOT NULL,
+            many_tp TEXT NOT NULL DEFAULT '',
+            reserve INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            UNIQUE(alliance_id, week_key, user_id)
+        )
+    """)
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_alliance_signups_week
+        ON alliance_signups (alliance_id, week_key)
+    """)
+
     now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     hashed = _hash('admin123')
     cursor.execute("SELECT id FROM users WHERE username = %s", ('admin',))
@@ -2958,6 +2988,250 @@ def get_reservoir_map_data():
 
 def save_reservoir_map_data(data):
     return set_setting('reservoir_map_data', json.dumps(data, ensure_ascii=False))
+
+
+# ============================================================
+# СОЮЗЫ: КОПИИ РАЗДЕЛА «РЕЗЕРВУАР»
+# ============================================================
+
+def create_alliance(abbr, name, owner_user_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    try:
+        cursor.execute("""INSERT INTO alliances
+                          (abbr, name, owner_user_id, admin_user_id, map_data, auto_state, created_at, updated_at)
+                          VALUES (%s, %s, %s, %s, '{}', '{}', %s, %s) RETURNING id""",
+                       (abbr.upper(), name, owner_user_id, owner_user_id, now, now))
+        new_id = cursor.fetchone()[0]
+        conn.commit()
+        return new_id
+    except Exception as e:
+        print(f"create_alliance error: {e}")
+        conn.rollback()
+        return None
+    finally:
+        conn.close()
+
+
+def get_alliance_by_abbr(abbr):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""SELECT id, abbr, name, owner_user_id, admin_user_id, map_data, auto_state,
+                             created_at, updated_at
+                      FROM alliances WHERE UPPER(abbr) = %s""", ((abbr or '').upper(),))
+    row = cursor.fetchone()
+    conn.close()
+    if not row:
+        return None
+    return {
+        'id': row[0], 'abbr': row[1], 'name': row[2],
+        'owner_user_id': row[3], 'admin_user_id': row[4],
+        'map_data': row[5], 'auto_state': row[6],
+        'created_at': row[7], 'updated_at': row[8],
+    }
+
+
+def get_alliance_by_id(alliance_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""SELECT id, abbr, name, owner_user_id, admin_user_id, map_data, auto_state,
+                             created_at, updated_at
+                      FROM alliances WHERE id = %s""", (alliance_id,))
+    row = cursor.fetchone()
+    conn.close()
+    if not row:
+        return None
+    return {
+        'id': row[0], 'abbr': row[1], 'name': row[2],
+        'owner_user_id': row[3], 'admin_user_id': row[4],
+        'map_data': row[5], 'auto_state': row[6],
+        'created_at': row[7], 'updated_at': row[8],
+    }
+
+
+def list_alliances():
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""SELECT id, abbr, name, owner_user_id, admin_user_id, created_at
+                      FROM alliances ORDER BY name ASC, abbr ASC""")
+    data = [{
+        'id': row[0], 'abbr': row[1], 'name': row[2],
+        'owner_user_id': row[3], 'admin_user_id': row[4], 'created_at': row[5],
+    } for row in cursor.fetchall()]
+    conn.close()
+    return data
+
+
+def set_alliance_admin(alliance_id, user_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    try:
+        cursor.execute("""UPDATE alliances SET admin_user_id = %s, updated_at = %s
+                          WHERE id = %s AND (admin_user_id IS NULL OR admin_user_id = %s)""",
+                       (user_id, now, alliance_id, user_id))
+        changed = cursor.rowcount
+        conn.commit()
+        return changed > 0
+    except Exception as e:
+        print(f"set_alliance_admin error: {e}")
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
+
+def get_alliance_map_data(alliance_id):
+    alliance = get_alliance_by_id(alliance_id)
+    if not alliance:
+        return {'blocks': {}, 'notes': []}
+    raw = alliance.get('map_data') or ''
+    if raw:
+        try:
+            data = json.loads(raw)
+            if isinstance(data, dict):
+                data.setdefault('blocks', {})
+                data.setdefault('notes', [])
+                return data
+        except Exception as e:
+            print(f"alliance map load skipped: {e}")
+    return {'blocks': {}, 'notes': []}
+
+
+def save_alliance_map_data(alliance_id, data):
+    conn = get_connection()
+    cursor = conn.cursor()
+    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    try:
+        cursor.execute("""UPDATE alliances SET map_data = %s, updated_at = %s WHERE id = %s""",
+                       (json.dumps(data, ensure_ascii=False), now, alliance_id))
+        conn.commit()
+        return True
+    except Exception as e:
+        print(f"save_alliance_map_data error: {e}")
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
+
+def get_alliance_auto_state(alliance_id):
+    alliance = get_alliance_by_id(alliance_id)
+    raw = (alliance or {}).get('auto_state') or ''
+    if raw:
+        try:
+            data = json.loads(raw)
+            if isinstance(data, dict):
+                return data
+        except Exception as e:
+            print(f"alliance auto state load skipped: {e}")
+    return {'week_key': '', 'disabled': False, 'last_run': '', 'signature': ''}
+
+
+def save_alliance_auto_state(alliance_id, state):
+    conn = get_connection()
+    cursor = conn.cursor()
+    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    try:
+        cursor.execute("""UPDATE alliances SET auto_state = %s, updated_at = %s WHERE id = %s""",
+                       (json.dumps(state or {}, ensure_ascii=False), now, alliance_id))
+        conn.commit()
+        return True
+    except Exception as e:
+        print(f"save_alliance_auto_state error: {e}")
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
+
+def get_alliance_signups(alliance_id, game_date):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT r.id, r.user_id, r.created_at, u.username, u.linked_nickname, u.squad_1,
+               COALESCE(r.many_tp, ''), COALESCE(r.reserve, 0)
+        FROM alliance_signups r
+        JOIN users u ON u.id = r.user_id
+        WHERE r.alliance_id = %s AND r.week_key = %s
+        ORDER BY
+            CASE WHEN COALESCE(u.squad_1, '') ~ '^[0-9]+([,.][0-9]+)?$'
+                 THEN REPLACE(u.squad_1, ',', '.')::numeric END DESC NULLS LAST,
+            r.created_at ASC
+    """, (alliance_id, game_date))
+    data = cursor.fetchall()
+    conn.close()
+    return data
+
+
+def has_alliance_signup(alliance_id, game_date, user_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""SELECT id FROM alliance_signups
+                      WHERE alliance_id = %s AND week_key = %s AND user_id = %s""",
+                   (alliance_id, game_date, user_id))
+    row = cursor.fetchone()
+    conn.close()
+    return bool(row)
+
+
+def add_alliance_signup(alliance_id, game_date, user_id, many_tp='', reserve=0):
+    conn = get_connection()
+    cursor = conn.cursor()
+    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    many_tp = (many_tp or '').strip().lower()
+    if many_tp not in ('yes', 'no'):
+        many_tp = ''
+    reserve = 1 if reserve else 0
+    try:
+        cursor.execute("""INSERT INTO alliance_signups
+                          (alliance_id, week_key, user_id, many_tp, reserve, created_at)
+                          VALUES (%s, %s, %s, %s, %s, %s)
+                          ON CONFLICT (alliance_id, week_key, user_id) DO UPDATE
+                          SET many_tp = EXCLUDED.many_tp,
+                              reserve = EXCLUDED.reserve""",
+                       (alliance_id, game_date, user_id, many_tp, reserve, now))
+        conn.commit()
+        return True
+    except Exception as e:
+        print(f"add_alliance_signup error: {e}")
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
+
+def remove_alliance_signup(alliance_id, game_date, user_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("""DELETE FROM alliance_signups
+                          WHERE alliance_id = %s AND week_key = %s AND user_id = %s""",
+                       (alliance_id, game_date, user_id))
+        conn.commit()
+        return True
+    except Exception as e:
+        print(f"remove_alliance_signup error: {e}")
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
+
+
+def clear_old_alliance_signups(game_date):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("DELETE FROM alliance_signups WHERE week_key < %s", (game_date,))
+        conn.commit()
+        return True
+    except Exception as e:
+        print(f"clear_old_alliance_signups error: {e}")
+        conn.rollback()
+        return False
+    finally:
+        conn.close()
 
 
 # ============================================================
