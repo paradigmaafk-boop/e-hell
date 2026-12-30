@@ -1386,6 +1386,18 @@ def reservoir_auto_assignments(game_date, signups=None):
         for player in many[1:5]:
             groups['luzhi'].append(player)
             used.add(player['user_id'])
+    else:
+        # Если никто не выбрал «много телепортов»: суетолог — лучший по БМ,
+        # а в лужи идут игроки с самым маленьким БМ.
+        candidates = [p for p in players if not p['reserve']]
+        if candidates:
+            groups['sujetolog'].append(candidates[0])
+            used.add(candidates[0]['user_id'])
+            lowest = [p for p in candidates if p['user_id'] not in used]
+            lowest.sort(key=lambda p: (p['bm'] is None, p['bm'] if p['bm'] is not None else 0))
+            for player in lowest[:4]:
+                groups['luzhi'].append(player)
+                used.add(player['user_id'])
 
     remaining = []
     for player in players:
