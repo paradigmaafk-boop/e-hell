@@ -1559,13 +1559,16 @@ def disable_auto_distribution():
 
 
 @app.route('/reservoir')
-@linked_required
+@login_required
 def reservoir():
     user = get_user_by_id(session['user_id'])
     if not user:
         session.clear()
         return redirect(url_for('login'))
     linked_nickname = user[3] or ''
+    if not linked_nickname:
+        flash('Для резервуара HEL привяжите ник или создайте свой союз.')
+        return redirect(url_for('reservoir_alliances'))
     session['linked_nickname'] = linked_nickname
     game_date = reservoir_game_date(_now_msk())
     clear_old_reservoir_signups(game_date)
