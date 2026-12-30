@@ -395,7 +395,9 @@
         <h1 class="page-title">Резервуар</h1>
         <p class="page-sub">Запись на игру и карта боя.</p>
         <div class="res-alliance-actions">
+            {% if not is_hel_member %}
             <a href="/reservoir/alliances/new" class="btn btn-primary">Создать свой союз</a>
+            {% endif %}
         </div>
         {% endif %}
     </div>
