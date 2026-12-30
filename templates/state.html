@@ -224,54 +224,9 @@
 </svg>
 
 <div class="wrap">
-    <header class="header">
-        <a href="/" class="brand">
-            <div class="brand-emblem">
-                <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
-                    <circle class="ring-outer" cx="30" cy="30" r="24" />
-                    <circle class="ring-inner" cx="30" cy="30" r="18" />
-                    <g class="rotating-group">
-                        <path class="beam" d="M 30 6 L 27 16 L 30 14 L 33 16 Z" />
-                        <path class="beam" d="M 30 54 L 27 44 L 30 46 L 33 44 Z" />
-                        <path class="beam" d="M 6 30 L 16 27 L 14 30 L 16 33 Z" />
-                        <path class="beam" d="M 54 30 L 44 27 L 46 30 L 44 33 Z" />
-                    </g>
-                    <g class="rotating-group-reverse">
-                        <path class="beam-diag" d="M 13 13 L 20 20 L 22 18 L 20 22 Z" />
-                        <path class="beam-diag" d="M 47 47 L 40 40 L 38 42 L 40 38 Z" />
-                        <path class="beam-diag" d="M 47 13 L 40 20 L 42 22 L 38 20 Z" />
-                        <path class="beam-diag" d="M 13 47 L 20 40 L 22 42 L 18 40 Z" />
-                    </g>
-                    <circle class="axis-glow" cx="30" cy="30" r="7" />
-                    <circle class="axis-core" cx="30" cy="30" r="2.4" />
-                </svg>
-            </div>
-            <div class="brand-text"><span class="brand-name">[HEL] Ацкое Пламя</span></div>
-        </a>
-        <div class="header-right">
-            {% if session.get('user_id') %}
-            <span class="user">Привет, <b>{{ session['username'] }}</b></span>
-            <a href="/cabinet" class="link-btn header-link">Кабинет</a>
-            <a href="/logout" class="link-btn header-link">Выйти</a>
-            {% else %}
-            <a href="/register" class="link-btn header-link">Регистрация</a>
-            <a href="/login" class="link-btn header-link">Войти</a>
-            {% endif %}
-            <button class="moon" id="theme-toggle">🌙</button>
-        </div>
-    </header>
+{% include '_header.html' %}
 
-    <nav class="nav">
-        <a href="/rating/total" class="{% if request.path.startswith('/rating') %}active{% endif %}">
-            <span class="nav-full">Рейтинги</span>
-            <span class="nav-short">Рейтинги</span>
-        </a>
-        <a href="/state" class="active"><span class="nav-full">Карты</span><span class="nav-short">Карты</span></a>
-        <a href="/calculator"><span class="nav-full">Калькулятор</span><span class="nav-short">Калькулятор</span></a>
-        {% if session.get('role') in ['admin', 'super_admin'] %}
-        <a href="/admin" class="nav-admin" title="Админ-панель">⚙</a>
-        {% endif %}
-    </nav>
+{% include '_nav.html' %}
 
     <div class="state-tabs">
         <a href="/state" class="{% if active_tab == 'instruction' %}active{% endif %}">Инструкция</a>

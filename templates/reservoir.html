@@ -334,43 +334,9 @@
 </svg>
 
 <div class="wrap">
-    <header class="header">
-        <a href="/" class="brand">
-            <div class="brand-emblem">
-                <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
-                    <circle class="ring-outer" cx="30" cy="30" r="24" />
-                    <circle class="ring-inner" cx="30" cy="30" r="18" />
-                    <g class="rotating-group">
-                        <path class="beam" d="M 30 6 L 27 16 L 30 14 L 33 16 Z" />
-                        <path class="beam" d="M 30 54 L 27 44 L 30 46 L 33 44 Z" />
-                        <path class="beam" d="M 6 30 L 16 27 L 14 30 L 16 33 Z" />
-                        <path class="beam" d="M 54 30 L 44 27 L 46 30 L 44 33 Z" />
-                    </g>
-                    <circle class="axis-glow" cx="30" cy="30" r="7" />
-                    <circle class="axis-core" cx="30" cy="30" r="2.4" />
-                </svg>
-            </div>
-            <div class="brand-text"><span class="brand-name">[HEL] Ацкое Пламя</span></div>
-        </a>
-        <div class="header-right">
-            <span class="user">Привет, <b>{{ session['username'] }}</b></span>
-            <a href="/cabinet" class="link-btn header-link">Кабинет</a>
-            <a href="/logout" class="link-btn header-link">Выйти</a>
-            <button class="moon" id="theme-toggle">🌙</button>
-        </div>
-    </header>
+{% include '_header.html' %}
 
-    <nav class="nav">
-        <a href="/rating/total"><span class="nav-full">Рейтинги</span><span class="nav-short">Рейтинги</span></a>
-        {% if state_available %}
-        <a href="/state"><span class="nav-full">Карты</span><span class="nav-short">Карты</span></a>
-        {% endif %}
-        <a href="{% if res_alliance %}/reservoir{% else %}/reservoir{% endif %}" class="active"><span class="nav-full">Резервуар</span><span class="nav-short">Резервуар</span></a>
-        <a href="/calculator"><span class="nav-full">Калькулятор</span><span class="nav-short">Калькулятор</span></a>
-        {% if session.get('role') in ['admin', 'super_admin'] %}
-        <a href="/admin" class="nav-admin" title="Админ-панель">⚙</a>
-        {% endif %}
-    </nav>
+{% include '_nav.html' %}
 
     {% set default_tab = 'instruction' if (res_alliance or res_empty) else 'signup' %}
     <div class="page-head">

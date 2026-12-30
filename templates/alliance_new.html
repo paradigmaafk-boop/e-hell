@@ -25,22 +25,9 @@
 </head>
 <body>
 <div class="page">
-    <header class="header">
-        <a href="/" class="brand"><div class="brand-text"><span class="brand-name">[HEL] Ацкое Пламя</span></div></a>
-        <div class="header-right">
-            <a href="/reservoir" class="link-btn header-link">Резервуар</a>
-        </div>
-    </header>
+{% include '_header.html' %}
 
-    <nav class="nav">
-        <a href="/rating/total"><span class="nav-full">Рейтинги</span><span class="nav-short">Рейтинги</span></a>
-        <a href="/state"><span class="nav-full">Карты</span><span class="nav-short">Карты</span></a>
-        <a href="/reservoir"><span class="nav-full">Резервуар</span><span class="nav-short">Резервуар</span></a>
-        <a href="/calculator"><span class="nav-full">Калькулятор</span><span class="nav-short">Калькулятор</span></a>
-        {% if session.get('role') in ['admin', 'super_admin'] %}
-        <a href="/admin" class="nav-admin" title="Админ-панель">⚙</a>
-        {% endif %}
-    </nav>
+{% include '_nav.html' %}
 
     {% with messages = get_flashed_messages() %}
         {% if messages %}

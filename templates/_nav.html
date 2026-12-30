@@ -1,0 +1,23 @@
+<nav class="nav" aria-label="Основная навигация">
+    <a href="/rating/total" class="{% if request.path.startswith('/rating') %}active{% endif %}">
+        <span class="nav-full">Рейтинги</span>
+        <span class="nav-short">Рейтинги</span>
+    </a>
+    {% if state_available %}
+    <a href="/state" class="{% if request.path.startswith('/state') %}active{% endif %}">
+        <span class="nav-full">Карты</span>
+        <span class="nav-short">Карты</span>
+    </a>
+    {% endif %}
+    <a href="/reservoir" class="{% if request.path.startswith('/reservoir') %}active{% endif %}">
+        <span class="nav-full">Резервуар</span>
+        <span class="nav-short">Резервуар</span>
+    </a>
+    <a href="/calculator" class="{% if request.path.startswith('/calculator') %}active{% endif %}">
+        <span class="nav-full">Калькулятор</span>
+        <span class="nav-short">Калькулятор</span>
+    </a>
+    {% if session.get('role') in ['admin', 'super_admin'] %}
+    <a href="/admin" class="nav-admin{% if request.path.startswith('/admin') %} active{% endif %}" title="Админ-панель">⚙</a>
+    {% endif %}
+</nav>

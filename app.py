@@ -132,9 +132,12 @@ def compress_response(response):
             response.headers['Cache-Control'] = 'public, max-age=604800'
         response.headers.pop('Expires', None)
     if response.mimetype == 'text/html' and response.status_code == 200:
-        response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
-        response.headers['Pragma'] = 'no-cache'
-        response.headers['Expires'] = '0'
+        # no-store отключал bfcache и кросс-документные View Transitions.
+        # private + no-cache оставляет страницу персональной, но разрешает
+        # браузеру хранить её и переиспользовать при переходах.
+        response.headers['Cache-Control'] = 'private, no-cache'
+        response.headers.pop('Pragma', None)
+        response.headers.pop('Expires', None)
     if request.method == 'HEAD':
         return response
     # Flask отдаёт статику через WSGI-обёртку (direct_passthrough). Раньше
@@ -262,7 +265,7 @@ def inject_language_switcher(response):
         f'<script>window.__I18N__ = {payload};</script>'
         '<script src="/static/i18n.js?v=6" defer></script>'
         + ('<script src="/static/i18n_en.js?v=1" defer></script>' if lang == 'en' else '')
-        + '<script src="/static/holiday.js?v=3" defer></script>'
+        + '<script src="/static/holiday.js?v=4" defer></script>'
         + '<script src="/static/nav_extra.js?v=3" defer></script>'
     )
     if '</body>' in html:
@@ -832,8 +835,16 @@ def inject_navigation_state():
         user = get_user_by_id(user_id)
         linked = user[3] if user else None
         session['linked_nickname'] = linked or ''
+    month = datetime.now().month
+    if month not in (12, 1):
+        holiday_greeting = ''
+    elif current_language() == 'en':
+        holiday_greeting = 'Happy New Year!'
+    else:
+        holiday_greeting = 'С наступающим Новым годом!' if month == 12 else 'С Новым годом!'
     return {
         'state_available': True,
+        'holiday_greeting': holiday_greeting,
         'current_linked_nickname': linked or '',
         'admin_unread_applications': (
             count_unread_applications()
