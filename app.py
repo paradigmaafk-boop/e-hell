@@ -33,6 +33,7 @@ from database import (
     get_connection,
     get_user_by_id, get_all_users, get_all_users_with_squads,
     register_user, update_user_username, update_user_password,
+    touch_user_last_login,
     update_user_role, link_user_nickname, unlink_user_nickname,
     delete_user, get_linked_nicknames,
     give_apple, get_apples_given_this_week, get_apples_received_map,
@@ -1029,6 +1030,7 @@ def login():
             user = get_user_by_id(row[0])
             session['linked_nickname'] = (user[3] if user and user[3] else '')
             session['alliance'] = (user[11] if user and len(user) > 11 and user[11] else '')
+            touch_user_last_login(row[0])
             return redirect(url_for('index'))
         else:
             flash('Неверный логин или пароль!')
@@ -1673,8 +1675,56 @@ def admin_players():
     linked = get_linked_nicknames()
     all_nicks = [row[0] for row in get_total_rating()]
 
+    link_filter = (request.args.get('link') or 'all').strip()
+    alliance_raw = (request.args.get('alliance') or '').strip()
+    alliance_filter = 'all' if alliance_raw.lower() in ('', 'all') else alliance_raw.upper()
+    login_filter = (request.args.get('login') or 'all').strip()
+    sort_filter = (request.args.get('sort') or 'default').strip()
+
+    now = datetime.now()
+    alliances = sorted({(acc[5] or '').upper() for acc in accounts if (acc[5] or '').strip()})
+
+    def parse_last_login(value):
+        if not value:
+            return None
+        try:
+            return datetime.strptime(value[:19], '%Y-%m-%d %H:%M:%S')
+        except ValueError:
+            return None
+
+    def last_login_ok(value):
+        if login_filter == 'all':
+            return True
+        moment = parse_last_login(value)
+        if login_filter == 'never':
+            return moment is None
+        if moment is None:
+            return False
+        delta = now - moment
+        if login_filter == 'today':
+            return moment.date() == now.date()
+        if login_filter == 'week':
+            return delta.days < 7
+        if login_filter == 'month':
+            return delta.days < 30
+        if login_filter == 'year':
+            return delta.days < 365
+        return True
+
     players_view = []
     for acc in accounts:
+        alliance = (acc[5] or '').upper() if len(acc) > 5 else ''
+        last_login = acc[6] if len(acc) > 6 else ''
+
+        if link_filter == 'yes' and not acc[2]:
+            continue
+        if link_filter == 'no' and acc[2]:
+            continue
+        if alliance_filter != 'all' and alliance != alliance_filter:
+            continue
+        if not last_login_ok(last_login):
+            continue
+
         rank_data = get_player_rank_data(acc[2]) if acc[2] else None
         players_view.append({
             'id': acc[0],
@@ -1682,14 +1732,28 @@ def admin_players():
             'linked_nickname': acc[2],
             'role': acc[3],
             'created_at': acc[4],
-            'alliance': acc[5] if len(acc) > 5 else '',
+            'alliance': alliance,
+            'last_login': last_login,
             'rank_data': rank_data,
         })
+
+    if sort_filter == 'login_desc':
+        players_view.sort(key=lambda p: p['last_login'] or '', reverse=True)
+    elif sort_filter == 'login_asc':
+        players_view.sort(key=lambda p: p['last_login'] or '')
 
     return render_template('admin_players.html',
                            players=players_view,
                            linked=linked,
                            all_nicks=all_nicks,
+                           alliances=alliances,
+                           filters={
+                               'link': link_filter,
+                               'alliance': alliance_filter,
+                               'login': login_filter,
+                               'sort': sort_filter,
+                           },
+                           total_accounts=len(accounts),
                            is_super_admin=is_super_admin(),
                            current_user_id=session['user_id'])
 

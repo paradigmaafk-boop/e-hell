@@ -10,6 +10,22 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link rel="icon" type="image/svg+xml" href="{{ url_for("static", filename="favicon.svg") }}">
     <style>
+        .filter-bar {
+            border: 1px solid var(--line); border-radius: 12px; padding: 0.8rem 0.9rem;
+            background: rgba(10,5,3,0.45); margin-bottom: 1.2rem;
+        }
+        .player-filters {
+            display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem;
+        }
+        .player-filters label {
+            display: flex; flex-direction: column; gap: 0.25rem;
+            color: var(--dim); font-size: 0.7rem; letter-spacing: 0.5px; text-transform: uppercase;
+        }
+        .player-filters select {
+            padding: 0.45rem 0.5rem; border: 1px solid var(--line); border-radius: 7px;
+            background: rgba(10,5,3,0.8); color: var(--text); font: inherit; font-size: 0.82rem;
+        }
+        .filter-note { color: var(--dim); font-size: 0.74rem; margin-top: 0.55rem; }
         .acc-row {
             display: grid;
             grid-template-columns: 1.1fr 1.2fr 2fr;
@@ -47,6 +63,10 @@
             color: var(--muted);
         }
         .acc-row .acc-user .acc-alliance b { color: var(--accent-warm); }
+        .acc-row .acc-user .acc-lastlogin {
+            font-size: 0.72rem;
+            color: var(--dim);
+        }
         .acc-row .acc-rank {
             display: flex;
             align-items: center;
@@ -236,6 +256,46 @@
         </div>
     </section>
 
+    <section class="filter-bar">
+        <form method="get" action="/admin/players" class="player-filters">
+            <label>Привязка
+                <select name="link">
+                    <option value="all" {% if filters.link == 'all' %}selected{% endif %}>Все</option>
+                    <option value="yes" {% if filters.link == 'yes' %}selected{% endif %}>С привязанным ником</option>
+                    <option value="no" {% if filters.link == 'no' %}selected{% endif %}>Без привязки</option>
+                </select>
+            </label>
+            <label>Союз
+                <select name="alliance">
+                    <option value="all" {% if filters.alliance == 'all' %}selected{% endif %}>Все</option>
+                    {% for a in alliances %}
+                    <option value="{{ a }}" {% if filters.alliance == a %}selected{% endif %}>{{ a }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Последний вход
+                <select name="login">
+                    <option value="all" {% if filters.login == 'all' %}selected{% endif %}>Все</option>
+                    <option value="today" {% if filters.login == 'today' %}selected{% endif %}>Сегодня</option>
+                    <option value="week" {% if filters.login == 'week' %}selected{% endif %}>За 7 дней</option>
+                    <option value="month" {% if filters.login == 'month' %}selected{% endif %}>За 30 дней</option>
+                    <option value="year" {% if filters.login == 'year' %}selected{% endif %}>За год</option>
+                    <option value="never" {% if filters.login == 'never' %}selected{% endif %}>Ни разу не входил</option>
+                </select>
+            </label>
+            <label>Сортировка
+                <select name="sort">
+                    <option value="default" {% if filters.sort == 'default' %}selected{% endif %}>По умолчанию</option>
+                    <option value="login_desc" {% if filters.sort == 'login_desc' %}selected{% endif %}>Сначала недавние</option>
+                    <option value="login_asc" {% if filters.sort == 'login_asc' %}selected{% endif %}>Сначала давние</option>
+                </select>
+            </label>
+            <button type="submit" class="btn btn-primary">Показать</button>
+            <a href="/admin/players" class="btn">Сбросить</a>
+        </form>
+        <div class="filter-note">Показано {{ players|length }} из {{ total_accounts }} аккаунтов</div>
+    </section>
+
     {% if players %}
     <section class="section">
         <div class="section-title">Все аккаунты</div>
@@ -255,6 +315,7 @@
                     </span>
                 </span>
                 <span class="acc-alliance">Союз: <b>{{ p.alliance or '—' }}</b></span>
+                <span class="acc-lastlogin">Последний вход: {{ p.last_login[:16] if p.last_login else '—' }}</span>
                 <span class="created">ID: {{ p.id }} · {{ p.created_at[:16] if p.created_at else '—' }}</span>
             </div>
 

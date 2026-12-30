@@ -76,6 +76,10 @@ def init_db():
                            WHERE table_name='users' AND column_name='alliance') THEN
                 ALTER TABLE users ADD COLUMN alliance TEXT NOT NULL DEFAULT '';
             END IF;
+            IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                           WHERE table_name='users' AND column_name='last_login') THEN
+                ALTER TABLE users ADD COLUMN last_login TEXT;
+            END IF;
         END $$;
     """)
     cursor.execute("""
@@ -538,7 +542,7 @@ def get_user_by_username(username):
 def get_all_users():
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("""SELECT id, username, linked_nickname, role, created_at, alliance
+    cursor.execute("""SELECT id, username, linked_nickname, role, created_at, alliance, last_login
                       FROM users ORDER BY
                       CASE role
                           WHEN 'super_admin' THEN 0
@@ -558,9 +562,9 @@ def register_user(username, password, alliance=''):
     cursor = conn.cursor()
     now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     try:
-        cursor.execute("""INSERT INTO users (username, password, linked_nickname, role, created_at, alliance)
-                          VALUES (%s, %s, NULL, 'player', %s, %s) RETURNING id""",
-                       (username, _hash(password), now, (alliance or '').upper()))
+        cursor.execute("""INSERT INTO users (username, password, linked_nickname, role, created_at, alliance, last_login)
+                          VALUES (%s, %s, NULL, 'player', %s, %s, %s) RETURNING id""",
+                       (username, _hash(password), now, (alliance or '').upper(), now))
         new_id = cursor.fetchone()[0]
         conn.commit()
         return new_id
@@ -568,6 +572,22 @@ def register_user(username, password, alliance=''):
         print(f"register_user error: {e}")
         conn.rollback()
         return None
+    finally:
+        conn.close()
+
+
+def touch_user_last_login(user_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    try:
+        cursor.execute("UPDATE users SET last_login = %s WHERE id = %s", (now, user_id))
+        conn.commit()
+        return True
+    except Exception as e:
+        print(f"touch_user_last_login error: {e}")
+        conn.rollback()
+        return False
     finally:
         conn.close()
 
