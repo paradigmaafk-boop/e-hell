@@ -4,7 +4,7 @@ import gzip
 import json
 import mimetypes
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 from io import BytesIO
 from flask import (Flask, render_template, request, redirect, url_for,
@@ -1341,6 +1341,11 @@ RESERVOIR_GROUP_POSITIONS = {
 }
 
 
+def _now_msk():
+    """Текущее время по Москве (UTC+3) без tzinfo."""
+    return datetime.now(timezone.utc).astimezone(timezone(timedelta(hours=3))).replace(tzinfo=None)
+
+
 def reservoir_signup_deadline(game_date):
     """Приём заявок закрывается в пятницу в 18:00 перед воскресной игрой."""
     try:
@@ -1352,7 +1357,7 @@ def reservoir_signup_deadline(game_date):
 
 
 def reservoir_signups_open(now=None):
-    now = now or datetime.now()
+    now = now or _now_msk()
     game_date = reservoir_game_date(now)
     deadline = reservoir_signup_deadline(game_date)
     if not deadline:
@@ -1529,7 +1534,7 @@ def maybe_auto_distribute_reservoir(game_date, force=False):
 
 
 def disable_auto_distribution():
-    game_date = reservoir_game_date()
+    game_date = reservoir_game_date(_now_msk())
     state = get_reservoir_auto_state()
     if not isinstance(state, dict):
         state = {}
@@ -1547,7 +1552,7 @@ def reservoir():
         return redirect(url_for('login'))
     linked_nickname = user[3] or ''
     session['linked_nickname'] = linked_nickname
-    game_date = reservoir_game_date()
+    game_date = reservoir_game_date(_now_msk())
     clear_old_reservoir_signups(game_date)
     maybe_auto_distribute_reservoir(game_date)
     auto_state = get_reservoir_auto_state() or {}
@@ -1571,7 +1576,7 @@ def reservoir():
 @app.route('/reservoir/signup', methods=['POST'])
 @linked_required
 def reservoir_signup():
-    game_date = reservoir_game_date()
+    game_date = reservoir_game_date(_now_msk())
     if not reservoir_signups_open():
         flash('Приём заявок на эту игру закрыт. Новые заявки — после обнуления в понедельник.')
         return redirect(url_for('reservoir'))
@@ -1591,7 +1596,7 @@ def reservoir_signup():
 @app.route('/reservoir/cancel', methods=['POST'])
 @linked_required
 def reservoir_cancel():
-    game_date = reservoir_game_date()
+    game_date = reservoir_game_date(_now_msk())
     remove_reservoir_signup(game_date, session['user_id'])
     maybe_auto_distribute_reservoir(game_date, force=True)
     flash('Заявка отменена.')
