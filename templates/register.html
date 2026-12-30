@@ -90,8 +90,7 @@
             <div class="input-field">
                 <label for="alliance">Аббревиатура союза</label>
                 <input type="text" id="alliance" name="alliance" required autocomplete="off"
-                       maxlength="5" placeholder="HEL" pattern="[A-Za-z]{2,5}"
-                       style="text-transform: uppercase;">
+                       maxlength="3" placeholder="HEL" pattern="[A-Za-z]{3}">
             </div>
             <div class="register-actions">
                 <button type="submit" class="btn btn-primary" name="action" value="hel">Продолжить как игрок HEL</button>
@@ -113,7 +112,7 @@
     var alliance = document.getElementById('alliance');
     if (alliance) {
         alliance.addEventListener('input', function () {
-            this.value = this.value.toUpperCase().replace(/[^A-Z]/g, '');
+            this.value = this.value.replace(/[^A-Za-z]/g, '').slice(0, 3);
         });
     }
     var cancel = document.getElementById('registerCancel');

@@ -42,6 +42,11 @@
             font-size: 0.72rem;
             color: var(--dim);
         }
+        .acc-row .acc-user .acc-alliance {
+            font-size: 0.74rem;
+            color: var(--muted);
+        }
+        .acc-row .acc-user .acc-alliance b { color: var(--accent-warm); }
         .acc-row .acc-rank {
             display: flex;
             align-items: center;
@@ -249,6 +254,7 @@
                         {% else %}Игрок{% endif %}
                     </span>
                 </span>
+                <span class="acc-alliance">Союз: <b>{{ p.alliance or '—' }}</b></span>
                 <span class="created">ID: {{ p.id }} · {{ p.created_at[:16] if p.created_at else '—' }}</span>
             </div>
 

@@ -83,6 +83,10 @@ def init_db():
         ON users (linked_nickname)
         WHERE linked_nickname IS NOT NULL
     """)
+    # Существующим игрокам с привязанным ником назначаем союз HEL.
+    cursor.execute("""UPDATE users SET alliance = 'HEL'
+                      WHERE COALESCE(alliance, '') = ''
+                        AND COALESCE(linked_nickname, '') <> ''""")
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS nickname_aliases (
@@ -534,7 +538,7 @@ def get_user_by_username(username):
 def get_all_users():
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("""SELECT id, username, linked_nickname, role, created_at
+    cursor.execute("""SELECT id, username, linked_nickname, role, created_at, alliance
                       FROM users ORDER BY
                       CASE role
                           WHEN 'super_admin' THEN 0

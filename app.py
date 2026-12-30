@@ -1074,10 +1074,10 @@ def register():
         if len(password) < 4:
             flash('Пароль не короче 4 символов!')
             return redirect(url_for('register'))
-        if not re.fullmatch(r'[A-Z]{2,5}', alliance or ''):
-            flash('Укажите аббревиатуру союза: 2–5 заглавных латинских букв, например HEL.')
+        if not re.fullmatch(r'[A-Za-z]{3}', alliance or ''):
+            flash('Аббревиатура союза должна состоять ровно из 3 латинских букв, например HEL.')
             return redirect(url_for('register'))
-        if action == 'hel' and alliance != 'HEL':
+        if action == 'hel' and alliance.upper() != 'HEL':
             flash('Для входа как игрок HEL укажите аббревиатуру HEL или выберите «другой союз».')
             return redirect(url_for('register'))
         if action != 'hel' and action != 'other':
@@ -1682,6 +1682,7 @@ def admin_players():
             'linked_nickname': acc[2],
             'role': acc[3],
             'created_at': acc[4],
+            'alliance': acc[5] if len(acc) > 5 else '',
             'rank_data': rank_data,
         })
 
