@@ -1387,13 +1387,12 @@ def _reservoir_bm(value):
         return None
 
 
-def reservoir_auto_assignments(game_date, signups=None):
+def reservoir_auto_assignments(game_date, signups=None, include_special=True):
     """Считает распределение заявок по группам.
 
     Играют максимум 30 человек (по БМ), в резерве — максимум 10.
-    Суетолог — лучший по БМ среди играющих с телепортами.
-    Лужи — четверо играющих с телепортами и самым маленьким БМ.
-    Остальные играющие равномерно раскладываются по четырём командам.
+    При include_special=True (основной HEL): суетолог и лужи.
+    При include_special=False (копии союзов): только команды 1–4 и резерв.
     """
     signups = signups if signups is not None else get_reservoir_signups(game_date)
     players = []
@@ -1424,9 +1423,9 @@ def reservoir_auto_assignments(game_date, signups=None):
         groups['reserve'].append(player)
         used.add(player['user_id'])
 
-    many = [p for p in playing_pool if p['many_tp'] == 'yes' and p['user_id'] not in used]
+    many = [p for p in playing_pool if p['many_tp'] == 'yes' and p['user_id'] not in used] if include_special else []
 
-    if many:
+    if include_special and many:
         groups['sujetolog'].append(many[0])
         used.add(many[0]['user_id'])
         # В лужи идут игроки с телепортами и самым маленьким БМ.
@@ -1435,7 +1434,7 @@ def reservoir_auto_assignments(game_date, signups=None):
         for player in luzhi_candidates[:4]:
             groups['luzhi'].append(player)
             used.add(player['user_id'])
-    else:
+    elif include_special:
         # Если никто не выбрал «много телепортов»: суетолог — лучший по БМ,
         # а в лужи идут игроки с самым маленьким БМ.
         candidates = [p for p in playing_pool if p['user_id'] not in used]
@@ -1746,7 +1745,8 @@ def can_view_alliance(alliance):
 
 def alliance_default_notes():
     notes = []
-    for group, color in RESERVOIR_GROUP_COLORS.items():
+    for group in ('team1', 'team2', 'team3', 'team4', 'reserve'):
+        color = RESERVOIR_GROUP_COLORS[group]
         x, y, w, h = RESERVOIR_GROUP_POSITIONS[group]
         notes.append({
             'id': 'auto-' + group,
@@ -1783,7 +1783,7 @@ def maybe_auto_distribute_alliance(alliance, game_date, force=False):
         return False
 
     signups = get_alliance_signups(alliance_id, game_date)
-    signature = 'a1|' + '|'.join(
+    signature = 'a2|' + '|'.join(
         '%s:%s:%s:%s' % (row[1], row[6] or '', row[7] or 0, row[5] or '')
         for row in signups
     )
@@ -1796,7 +1796,7 @@ def maybe_auto_distribute_alliance(alliance, game_date, force=False):
         except ValueError:
             pass
 
-    groups, has_players = reservoir_auto_assignments(game_date, signups)
+    groups, has_players = reservoir_auto_assignments(game_date, signups, include_special=False)
     notes = apply_reservoir_groups(notes, groups, has_players)
     data['notes'] = notes
     save_alliance_map_data(alliance_id, data)
@@ -1808,9 +1808,10 @@ def maybe_auto_distribute_alliance(alliance, game_date, force=False):
     return True
 
 
-def alliance_distribution_payload(groups):
+def alliance_distribution_payload(groups, include_special=True):
     payload = []
-    order = ['sujetolog', 'luzhi'] + ['team%d' % i for i in range(1, 5)] + ['reserve']
+    order = ['sujetolog', 'luzhi'] if include_special else []
+    order += ['team%d' % i for i in range(1, 5)] + ['reserve']
     for key in order:
         players = groups.get(key) or []
         payload.append({
@@ -1902,7 +1903,7 @@ def reservoir_alliance(abbr):
     clear_old_alliance_signups(game_date)
     maybe_auto_distribute_alliance(alliance, game_date)
     signups = get_alliance_signups(alliance['id'], game_date)
-    groups, has_players = reservoir_auto_assignments(game_date, signups)
+    groups, has_players = reservoir_auto_assignments(game_date, signups, include_special=False)
     deadline = reservoir_signup_deadline(game_date)
     can_edit = can_edit_alliance(alliance)
     return render_template(
@@ -1913,7 +1914,7 @@ def reservoir_alliance(abbr):
         res_cancel_url=url_for('reservoir_alliance_cancel', abbr=alliance['abbr']),
         res_map_save_url=url_for('reservoir_alliance_map_save', abbr=alliance['abbr']),
         res_can_edit=can_edit,
-        distribution=alliance_distribution_payload(groups),
+        distribution=alliance_distribution_payload(groups, include_special=False),
         game_date=game_date,
         signups=signups,
         my_signup=has_alliance_signup(alliance['id'], game_date, session['user_id']),
