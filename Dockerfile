@@ -23,7 +23,7 @@ CMD ["gunicorn", "app:app", \
      "--threads", "4", \
      "--timeout", "120", \
      "--graceful-timeout", "30", \
-     "--keep-alive", "5", \
+     "--keep-alive", "30", \
      "--max-requests", "1000", \
      "--max-requests-jitter", "100", \
      "--access-logfile", "-", \

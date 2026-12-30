@@ -4,10 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>[HEL] Ацкое Пламя</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Forum&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=401">
+    {% include '_head_assets.html' %}
     <link rel="icon" type="image/svg+xml" href="{{ url_for("static", filename="favicon.svg") }}">
     <style>
         html, body { min-height: 100%; height: auto; overflow-x: hidden; overflow-y: auto; }
@@ -68,7 +65,7 @@
             align-items: stretch;
             will-change: transform;
             transform: translate3d(0, 0, 0);
-            transition: transform 0.72s cubic-bezier(0.22, 0.61, 0.36, 1);
+            transition: transform 0.34s cubic-bezier(0.22, 0.61, 0.36, 1);
         }
         .carousel-track.dragging { transition: none; }
 
@@ -250,7 +247,7 @@
             justify-content: center;
             z-index: 6;
             backdrop-filter: blur(6px);
-            transition: all 0.25s ease;
+            transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
         }
         .nav-arrow.prev { left: 1rem; }
         .nav-arrow.next { right: 1rem; }
@@ -272,7 +269,7 @@
             border-radius: 50%;
             background: rgba(255,69,0,0.35);
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: width 0.2s ease, background-color 0.2s ease, transform 0.12s ease;
             border: none;
             padding: 0;
         }
@@ -503,9 +500,9 @@
             .caption-text::-webkit-scrollbar { display: none; }
 
             .nav-arrow {
-                width: 34px;
-                height: 34px;
-                font-size: 0.95rem;
+                width: 44px;
+                height: 44px;
+                font-size: 1.05rem;
             }
             .nav-arrow.prev { left: 0.5rem; }
             .nav-arrow.next { right: 0.5rem; }
@@ -520,7 +517,7 @@
             .caption-title { font-size: 0.92rem; }
             .caption-text { font-size: 0.82rem; }
 
-            .nav-arrow { width: 30px; height: 30px; font-size: 0.85rem; }
+            .nav-arrow { width: 44px; height: 44px; font-size: 1rem; }
         }
 
         @media (max-width: 900px) and (max-height: 520px) {
@@ -731,11 +728,17 @@
                                     <video
                                         src="{{ slide[4] }}?v={{ media_ver }}"
                                         {% if slide[9] %}poster="{{ slide[9] }}?v={{ media_ver }}"{% endif %}
-                                        muted loop playsinline preload="metadata"
+                                        muted loop playsinline preload="{{ 'metadata' if loop.first else 'none' }}"
                                     ></video>
                                 {% else %}
                                     <img src="{{ slide[4] }}?v={{ media_ver }}" alt="{{ slide[1] or '' }}"
-                                         loading="{% if loop.first %}eager{% else %}lazy{% endif %}">
+                                         {% if slide[4].startswith('/media/') and '?' not in slide[4] %}
+                                         srcset="{{ slide[4] }}/w/640?v={{ media_ver }} 640w, {{ slide[4] }}/w/960?v={{ media_ver }} 960w, {{ slide[4] }}/w/1280?v={{ media_ver }} 1280w"
+                                         sizes="(max-width: 700px) 100vw, (max-width: 1200px) 72vw, 1088px"
+                                         {% endif %}
+                                         loading="{% if loop.first %}eager{% else %}lazy{% endif %}"
+                                         decoding="async"
+                                         fetchpriority="{% if loop.first %}high{% else %}low{% endif %}">
                                 {% endif %}
                             {% else %}
                                 <div class="slide-bg" style="position:absolute; inset:0;">Изображение не загружено</div>

@@ -1,9 +1,12 @@
 import os
 import base64
 import gzip
+import hashlib
 import json
 import mimetypes
 import re
+import tempfile
+import threading
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from io import BytesIO
@@ -118,14 +121,23 @@ def sync_last_login():
 def compress_response(response):
     """Сжимаем крупные текстовые ответы: страницы весят заметно меньше."""
     if request.path.startswith('/static/') and response.status_code == 200:
-        response.headers['Cache-Control'] = 'public, max-age=3600'
+        # Файлы с ?v= неизменны: их можно кэшировать на год. Без версии —
+        # неделя, чтобы не отдавать старую картинку после обновления.
+        if request.args.get('v'):
+            response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+        else:
+            response.headers['Cache-Control'] = 'public, max-age=604800'
         response.headers.pop('Expires', None)
     if response.mimetype == 'text/html' and response.status_code == 200:
         response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
         response.headers['Pragma'] = 'no-cache'
         response.headers['Expires'] = '0'
-    if request.method == 'HEAD' or response.direct_passthrough:
+    if request.method == 'HEAD':
         return response
+    # Flask отдаёт статику через WSGI-обёртку (direct_passthrough). Раньше
+    # из-за этого CSS и JS уходили без gzip: style.css весил 68 КБ вместо ~13.
+    if response.direct_passthrough:
+        response.direct_passthrough = False
     if response.status_code < 200 or response.status_code >= 300:
         return response
     if response.headers.get('Content-Encoding'):
@@ -175,9 +187,10 @@ def inject_language_switcher(response):
     }, ensure_ascii=False)
     script = (
         f'<script>window.__I18N__ = {payload};</script>'
-        '<script src="/static/i18n.js?v=4" defer></script>'
-        '<script src="/static/holiday.js?v=2" defer></script>'
-        '<script src="/static/nav_extra.js?v=2" defer></script>'
+        '<script src="/static/i18n.js?v=5" defer></script>'
+        + ('<script src="/static/i18n_en.js?v=1" defer></script>' if lang == 'en' else '')
+        + '<script src="/static/holiday.js?v=2" defer></script>'
+        + '<script src="/static/nav_extra.js?v=3" defer></script>'
     )
     if '</head>' in html:
         html = html.replace('</head>', '<script>try{localStorage.removeItem("theme");}catch(e){}</script></head>', 1)
@@ -789,6 +802,90 @@ def media_file(asset_id):
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['Content-Disposition'] = f'inline; filename="{filename}"'
     return response
+
+
+RESPONSIVE_MEDIA_WIDTHS = (640, 960, 1280)
+
+
+def _immutable_media_response(payload, mime_type):
+    response = Response(payload, mimetype=mime_type)
+    response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    return response
+
+
+@app.route('/media/<int:asset_id>/w/<int:width>')
+def media_file_width(asset_id, width):
+    """Уменьшенная WebP-копия фото для srcset.
+
+    Телефону не нужно качать картинку 1672 px там, где хватает 640 px.
+    Копии складываются в /tmp и живут до передеплоя контейнера.
+    """
+    if width not in RESPONSIVE_MEDIA_WIDTHS:
+        return media_file(asset_id)
+
+    preview = get_media_asset_preview(asset_id)
+    if preview:
+        _filename, data, mime_type, _size = preview
+    else:
+        asset = get_media_asset(asset_id)
+        if not asset:
+            return 'Файл не найден', 404
+        _filename, _original_name, mime_type, data, _size, _created, _uploaded_by = asset
+
+    # GIF/SVG и видео не пережимаем: анимация или вектор важнее размера.
+    if not mime_type.startswith('image/') or mime_type not in (
+            'image/jpeg', 'image/png', 'image/webp'):
+        return _immutable_media_response(data, mime_type)
+
+    cache_dir = os.path.join(tempfile.gettempdir(), 'ehell-media-variants')
+    try:
+        os.makedirs(cache_dir, exist_ok=True)
+    except OSError:
+        return _immutable_media_response(data, mime_type)
+
+    version = request.args.get('v') or str(_size or '0')
+    cache_key = hashlib.sha256(str(version).encode('utf-8')).hexdigest()[:12]
+    cache_path = os.path.join(cache_dir, f'{asset_id}-{width}-{cache_key}.webp')
+    if os.path.exists(cache_path):
+        try:
+            with open(cache_path, 'rb') as cache_file:
+                return _immutable_media_response(cache_file.read(), 'image/webp')
+        except OSError:
+            pass
+
+    try:
+        from PIL import Image, ImageOps
+        image = Image.open(BytesIO(data))
+        if getattr(image, 'is_animated', False):
+            return _immutable_media_response(data, mime_type)
+        image = ImageOps.exif_transpose(image)
+        if image.width <= width:
+            return _immutable_media_response(data, mime_type)
+        target_height = max(1, round(image.height * width / image.width))
+        resample = Image.Resampling.LANCZOS if hasattr(Image, 'Resampling') else Image.LANCZOS
+        image = image.resize((width, target_height), resample)
+        if image.mode not in ('RGB', 'RGBA'):
+            has_alpha = ('A' in image.getbands()) or ('transparency' in image.info)
+            image = image.convert('RGBA' if has_alpha else 'RGB')
+        output = BytesIO()
+        image.save(output, 'WEBP', quality=82, method=4)
+        payload = output.getvalue()
+    except Exception as exc:
+        print(f'media resize error: {exc}')
+        return _immutable_media_response(data, mime_type)
+
+    temp_path = f'{cache_path}.{os.getpid()}.{threading.get_ident()}.tmp'
+    try:
+        with open(temp_path, 'wb') as cache_file:
+            cache_file.write(payload)
+        os.replace(temp_path, cache_path)
+    except OSError:
+        try:
+            os.remove(temp_path)
+        except OSError:
+            pass
+    return _immutable_media_response(payload, 'image/webp')
 
 
 @app.route('/media/<int:asset_id>/original')

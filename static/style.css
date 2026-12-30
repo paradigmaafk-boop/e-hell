@@ -14,7 +14,7 @@ html {
 a, button, .btn, .side-btn, .nav a, .link-btn, .moon,
 input, select, textarea, [role="button"] {
     -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
-    -webkit-touch-callout: none;
+    touch-action: manipulation;
 }
 
 ::selection {
@@ -71,11 +71,10 @@ html, body {
 body {
     position: relative;
     background-color: #050101;
-    background-image: linear-gradient(to top, #2a0a08, #050101);
-    background-size: 100% 200%;
-    background-attachment: fixed;
+    background-image:
+        radial-gradient(ellipse at 50% 100%, rgba(105, 28, 10, 0.38), transparent 62%),
+        linear-gradient(to top, #1a0705, #050101);
     background-repeat: no-repeat;
-    animation: emberPulse 7s ease-in-out infinite alternate;
 }
 
 body::after {
@@ -95,11 +94,6 @@ body::before {
     pointer-events: none;
     z-index: 0;
     background: linear-gradient(to bottom, rgba(3, 0, 0, 0.65), rgba(3, 0, 0, 0.15) 40%, rgba(3, 0, 0, 0.6));
-}
-
-@keyframes emberPulse {
-    0%   { background-position: 0% 100%; }
-    100% { background-position: 0% 0%; }
 }
 
 @keyframes emberFlicker {
@@ -389,7 +383,7 @@ body.light-theme .lang-switch { background: #fff; }
     font-size: 0.88rem;
     color: var(--muted);
     cursor: pointer;
-    transition: all 0.25s ease;
+    transition: color 0.16s ease, text-shadow 0.16s ease, transform 0.12s ease;
     text-decoration: none;
     position: relative;
 }
@@ -423,7 +417,7 @@ body.light-theme .lang-switch { background: #fff; }
     cursor: pointer;
     background: none;
     border: none;
-    transition: all 0.25s ease;
+    transition: color 0.16s ease, transform 0.16s ease, filter 0.16s ease;
     padding: 0;
     font: inherit;
 }
@@ -544,7 +538,7 @@ body.light-theme .lang-switch { background: #fff; }
     white-space: nowrap;
     padding-bottom: 0.3rem;
     border-bottom: 2px solid transparent;
-    transition: all 0.3s ease;
+    transition: color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
     position: relative;
 }
 .nav a:hover { color: var(--accent-warm); }
@@ -636,7 +630,7 @@ button.side-btn,
     text-align: left;
     padding: 0.7rem 1rem;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -895,7 +889,7 @@ button.side-btn.danger:hover,
     font-size: 0.88rem;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.25s ease;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
     text-decoration: none;
     white-space: nowrap;
 }
@@ -992,7 +986,9 @@ td.points-cell {
     background: rgba(15,6,3,0.55);
     border-radius: 14px;
     border: 1px solid transparent;
-    transition: all 0.25s ease;
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 88px;
 }
 .rating-row:hover { transform: translateX(4px); }
 
@@ -2264,6 +2260,72 @@ body.light-theme textarea::placeholder {
     .brand-emblem { width: 30px; height: 30px; }
     .nav a { font-size: 0.72rem; }
     .nav a.nav-admin { font-size: 0.85rem; padding: 0.25rem 0.4rem; }
+}
+
+/* ============================================================
+   ОТКЛИК ИНТЕРФЕЙСА
+   ============================================================ */
+.btn:active,
+.side-btn:active,
+.nav a:active,
+.link-btn:active,
+.moon:active,
+.rating-subtabs a:active,
+[role="button"]:active {
+    transform: translateY(1px);
+}
+.nav-arrow:active {
+    transform: translateY(-50%) scale(0.94);
+}
+.dot:active {
+    transform: scale(0.88);
+}
+
+.nav-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    z-index: 10000;
+    pointer-events: none;
+    opacity: 0;
+    transform: scaleX(0);
+    transform-origin: left center;
+    background: linear-gradient(90deg, var(--accent), var(--accent-warm), #ffe08a);
+    box-shadow: 0 0 12px rgba(255, 69, 0, 0.55);
+}
+html.is-navigating .nav-progress {
+    opacity: 1;
+    animation: navProgress 8s cubic-bezier(0.08, 0.7, 0.2, 1) 0.12s forwards;
+}
+@keyframes navProgress {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(0.95); }
+}
+
+@media (max-width: 900px) {
+    .nav a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 0.25rem;
+    }
+    .header-link {
+        height: auto;
+        min-height: 44px;
+        padding: 0.4rem 0.25rem;
+    }
+    .slide-apply {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+    .moon {
+        padding: 0.5rem;
+        margin: -0.5rem;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
