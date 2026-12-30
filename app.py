@@ -91,6 +91,23 @@ def set_language(lang):
     return response
 
 
+@app.before_request
+def sync_last_login():
+    """Отмечаем последнюю авторизацию для уже открытой сессии.
+
+    Нужно, чтобы дата появилась у пользователей, которые вошли до
+    появления поля last_login, без повторного входа.
+    """
+    if request.path.startswith('/static/'):
+        return None
+    user_id = session.get('user_id')
+    if not user_id or session.get('last_login_synced'):
+        return None
+    touch_user_last_login(user_id)
+    session['last_login_synced'] = True
+    return None
+
+
 @app.after_request
 def compress_response(response):
     """Сжимаем крупные текстовые ответы: страницы весят заметно меньше."""
@@ -1031,6 +1048,7 @@ def login():
             session['linked_nickname'] = (user[3] if user and user[3] else '')
             session['alliance'] = (user[11] if user and len(user) > 11 and user[11] else '')
             touch_user_last_login(row[0])
+            session['last_login_synced'] = True
             return redirect(url_for('index'))
         else:
             flash('Неверный логин или пароль!')
