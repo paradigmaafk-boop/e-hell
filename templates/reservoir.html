@@ -89,6 +89,16 @@
         .team-note-target { font-family: 'Inter', sans-serif; font-weight: 700; pointer-events: none; opacity: 0.92; }
         .team-link { pointer-events: none; stroke-linecap: round; }
         .team-target-dot { pointer-events: none; }
+        .target-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
+        .target-chip {
+            display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.45rem;
+            border: 1px solid var(--line); border-radius: 999px; background: rgba(10,5,3,0.55);
+            color: var(--muted); font-size: 0.72rem;
+        }
+        .target-chip button {
+            border: none; background: transparent; color: #ff9a87; cursor: pointer;
+            font-size: 0.9rem; line-height: 1; padding: 0;
+        }
         .team-resize { fill: rgba(255,255,255,0.75); stroke: rgba(60,35,10,0.7); stroke-width: 1; cursor: nwse-resize; }
 
         .map-toolbar {
@@ -632,8 +642,9 @@
                         <input type="text" id="teamTitle" maxlength="40" placeholder="Команда 1">
                     </div>
                     <div class="field-row">
-                        <label for="teamTarget">Какой объект захватить</label>
-                        <select id="teamTarget"><option value="">— не выбран —</option></select>
+                        <label for="teamTarget">Объекты команды</label>
+                        <select id="teamTarget"><option value="">— добавить объект —</option></select>
+                        <div class="target-chips" id="teamTargetChips"></div>
                     </div>
                     <button type="button" class="btn" id="pickTargetBtn">Указать объект кликом по карте</button>
                     <div class="field-row">
@@ -1072,9 +1083,9 @@
 
         const targetTeams = new Map();
         state.notes.forEach(note => {
-            if (note.target === '' || note.target == null) return;
-            const index = Number(note.target);
-            if (RENDER_POLYGONS[index] && !targetTeams.has(index)) targetTeams.set(index, note);
+            teamTargets(note).forEach(index => {
+                if (RENDER_POLYGONS[index] && !targetTeams.has(index)) targetTeams.set(index, note);
+            });
         });
         RENDER_POLYGONS.forEach((points, index) => {
             const block = state.blocks[String(index)] || {};
@@ -1213,11 +1224,13 @@
         if (pickingTarget && selectedTeamId) {
             const note = state.notes.find(n => n.id === selectedTeamId);
             if (note) {
-                note.target = String(index);
+                addTeamTarget(note, index);
                 pickingTarget = false;
+                const pickBtn = document.getElementById('pickTargetBtn');
+                if (pickBtn) pickBtn.classList.remove('btn-primary');
                 renderMap();
                 syncTeamPanel();
-                setStatus('Объект команды назначен. Не забудьте сохранить карту.');
+                setStatus('Объект добавлен команде. Можно указать ещё или сохранить карту.');
                 return;
             }
         }
@@ -1314,8 +1327,9 @@
             name.textContent = note.title || 'Команда';
             const target = document.createElement('span');
             target.className = 'target';
-            target.textContent = note.target === '' || note.target == null
-                ? '— объект не выбран' : ('— ' + blockObjectName(Number(note.target)));
+            const targetNames = teamTargets(note).map(index => blockObjectName(Number(index)));
+            target.textContent = targetNames.length
+                ? ('— ' + targetNames.join(', ')) : '— объект не выбран';
             chip.append(dot, name, target);
             if (window.RES_CAN_EDIT) {
                 chip.style.cursor = 'pointer';
@@ -1328,6 +1342,33 @@
     function blockObjectName(index) {
         const block = state.blocks[String(index)] || {};
         return block.text || ('Блок ' + (index + 1));
+    }
+
+    function teamTargets(note) {
+        if (!note) return [];
+        if (Array.isArray(note.targets)) {
+            return note.targets.map(Number).filter(n => Number.isInteger(n) && n >= 0);
+        }
+        if (note.target !== '' && note.target != null) {
+            const value = Number(note.target);
+            return Number.isInteger(value) && value >= 0 ? [value] : [];
+        }
+        return [];
+    }
+
+    function addTeamTarget(note, index) {
+        const targets = teamTargets(note);
+        const value = Number(index);
+        if (!Number.isInteger(value) || value < 0) return;
+        if (!targets.includes(value)) targets.push(value);
+        note.targets = targets;
+        note.target = targets.length ? String(targets[0]) : '';
+    }
+
+    function removeTeamTarget(note, index) {
+        const targets = teamTargets(note).filter(value => value !== Number(index));
+        note.targets = targets;
+        note.target = targets.length ? String(targets[0]) : '';
     }
 
     function blockDisplayName(index) {
@@ -1372,8 +1413,9 @@
             textWrap.textContent = note.title || 'Команда';
             const target = document.createElement('span');
             target.className = 'team-list-target';
-            target.textContent = note.target === '' || note.target == null
-                ? 'объект не выбран' : blockObjectName(Number(note.target));
+            const targetNames = teamTargets(note).map(index => blockObjectName(Number(index)));
+            target.textContent = targetNames.length
+                ? targetNames.join(', ') : 'объект не выбран';
             textWrap.appendChild(target);
             const del = document.createElement('button');
             del.type = 'button'; del.className = 'team-list-del'; del.textContent = '✕';
@@ -1395,14 +1437,39 @@
     function renderTargetOptions(selected) {
         const select = document.getElementById('teamTarget');
         if (!select) return;
-        select.innerHTML = '<option value="">— не выбран —</option>';
+        select.innerHTML = '<option value="">— добавить объект —</option>';
         RENDER_POLYGONS.forEach((_, index) => {
             const option = document.createElement('option');
             option.value = String(index);
             option.textContent = blockDisplayName(index);
             select.appendChild(option);
         });
-        select.value = selected == null ? '' : String(selected);
+        select.value = '';
+    }
+
+    function renderTargetChips(note) {
+        const box = document.getElementById('teamTargetChips');
+        if (!box) return;
+        box.innerHTML = '';
+        if (!note) return;
+        teamTargets(note).forEach(index => {
+            const chip = document.createElement('span');
+            chip.className = 'target-chip';
+            const label = document.createElement('span');
+            label.textContent = blockObjectName(Number(index));
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = '×';
+            remove.title = 'Убрать объект';
+            remove.addEventListener('click', () => {
+                removeTeamTarget(note, index);
+                renderMap();
+                syncTeamPanel();
+                setStatus('Не забудьте сохранить карту.');
+            });
+            chip.append(label, remove);
+            box.appendChild(chip);
+        });
     }
 
     function closestPointOnSegment(ax, ay, bx, by, px, py) {
@@ -1440,8 +1507,7 @@
         const layer = document.createElementNS(svgNS, 'g');
         layer.setAttribute('class', 'team-links');
         state.notes.forEach(note => {
-            if (note.target === '' || note.target == null) return;
-            const index = Number(note.target);
+            teamTargets(note).forEach(index => {
             if (!RENDER_POLYGONS[index]) return;
 
             const points = parsePolygonPoints(RENDER_POLYGONS[index]);
@@ -1513,6 +1579,7 @@
             dot.setAttribute('class', 'team-link');
 
             layer.append(shadow, main, shine, arrow, dot);
+            });
         });
         svg.appendChild(layer);
     }
@@ -1565,6 +1632,7 @@
             title.value = ''; text.value = ''; color.value = '#ff8c1a';
             widthInput.value = 190; heightInput.value = 70;
             if (targetSelect) renderTargetOptions('');
+            renderTargetChips(null);
             hint.textContent = 'Выберите команду на карте или добавьте новую.';
             return;
         }
@@ -1574,7 +1642,8 @@
         widthInput.value = Math.round(note.w || 190);
         heightInput.value = Math.round(note.h || 70);
         if (targetSelect) renderTargetOptions(note.target);
-        hint.textContent = 'Команда «' + (note.title || '') + '». Перетаскивайте её по карте, размер меняйте за угол или в полях.';
+        renderTargetChips(note);
+        hint.textContent = 'Команда «' + (note.title || '') + '». Можно добавить несколько объектов — стрелки появятся к каждому.';
     }
 
     function renderTeamNotes() {
@@ -1586,8 +1655,8 @@
             note.w = Math.max(120, Math.min(420, Number(note.w) || 190));
             note.h = Math.max(50, Math.min(320, Number(note.h) || 70));
 
-            const targetName = note.target === '' || note.target == null
-                ? '' : blockObjectName(Number(note.target));
+            const targetNames = teamTargets(note).map(index => blockObjectName(Number(index)));
+            const targetName = targetNames.join(', ');
             const teamColor = softenColor(note.color, 0.45);
             const headerH = targetName ? 38 : 22;
             const lineH = 14;
@@ -1843,9 +1912,12 @@
         });
         document.getElementById('teamTarget').addEventListener('change', e => {
             const note = state.notes.find(n => n.id === selectedTeamId);
-            if (!note) return;
-            note.target = e.target.value;
-            renderMap(); setStatus('Не забудьте сохранить карту.');
+            if (!note || e.target.value === '') return;
+            addTeamTarget(note, e.target.value);
+            e.target.value = '';
+            renderMap();
+            syncTeamPanel();
+            setStatus('Не забудьте сохранить карту.');
         });
         document.getElementById('teamWidth').addEventListener('input', e => {
             const note = state.notes.find(n => n.id === selectedTeamId);
@@ -1890,6 +1962,14 @@
             clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
             clone.setAttribute('width', '1600');
             clone.setAttribute('height', '1088');
+            const iconDefs = document.getElementById('res-icon-defs');
+            if (iconDefs) {
+                const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+                Array.from(iconDefs.children).forEach(child => {
+                    defs.appendChild(child.cloneNode(true));
+                });
+                clone.insertBefore(defs, clone.firstChild);
+            }
             const xml = new XMLSerializer().serializeToString(clone);
             const svgBlob = new Blob([xml], {type: 'image/svg+xml;charset=utf-8'});
             const url = URL.createObjectURL(svgBlob);

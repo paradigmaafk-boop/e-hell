@@ -1387,13 +1387,15 @@ def _reservoir_bm(value):
         return None
 
 
-def reservoir_auto_assignments(game_date, signups=None, include_special=True):
+def reservoir_auto_assignments(game_date, signups=None, include_special=True, team_count=4):
     """Считает распределение заявок по группам.
 
     Играют максимум 30 человек (по БМ), в резерве — максимум 10.
     При include_special=True (основной HEL): суетолог и лужи.
-    При include_special=False (копии союзов): только команды 1–4 и резерв.
+    При include_special=False (копии союзов): только команды и резерв.
+    team_count — сколько команд на карте союза (1–10).
     """
+    team_count = max(1, min(10, int(team_count or 4)))
     signups = signups if signups is not None else get_reservoir_signups(game_date)
     players = []
     for row in signups:
@@ -1410,6 +1412,8 @@ def reservoir_auto_assignments(game_date, signups=None, include_special=True):
     players.sort(key=lambda p: p['bm'] if p['bm'] is not None else float('-inf'), reverse=True)
 
     groups = {key: [] for key in RESERVOIR_GROUP_COLORS}
+    for number in range(5, team_count + 1):
+        groups['team%d' % number] = []
     used = set()
 
     reserve_chosen = [p for p in players if p['reserve']]
@@ -1449,7 +1453,7 @@ def reservoir_auto_assignments(game_date, signups=None, include_special=True):
 
     remaining = [p for p in playing_pool if p['user_id'] not in used]
     for index, player in enumerate(remaining):
-        groups['team%d' % (index % 4 + 1)].append(player)
+        groups['team%d' % (index % team_count + 1)].append(player)
 
     return groups, bool(players)
 
@@ -1465,7 +1469,7 @@ def _reservoir_note_group(note):
         return 'luzhi'
     if 'резерв' in title:
         return 'reserve'
-    match = re.search(r'команд\w*\s*([1-4])', title)
+    match = re.search(r'команд\w*\s*(10|[1-9])', title)
     if match:
         return 'team' + match.group(1)
     return ''
@@ -1479,8 +1483,10 @@ def apply_reservoir_groups(notes, groups, has_players):
         if group and group not in assigned:
             assigned[group] = note
 
-    unfilled = [g for g in ('team1', 'team2', 'team3', 'team4', 'sujetolog', 'luzhi', 'reserve')
-                if g not in assigned]
+    team_order = sorted([g for g in groups if g.startswith('team')],
+                        key=lambda g: int(g[4:]) if g[4:].isdigit() else 99)
+    fallback_order = team_order + [g for g in ('reserve', 'sujetolog', 'luzhi') if g in groups]
+    unfilled = [g for g in fallback_order if g not in assigned]
     for note in notes:
         if note in assigned.values():
             continue
@@ -1488,7 +1494,7 @@ def apply_reservoir_groups(notes, groups, has_players):
             break
         assigned[unfilled.pop(0)] = note
 
-    for group in RESERVOIR_GROUP_COLORS:
+    for group in groups:
         note = assigned.get(group)
         if not note:
             continue
@@ -1700,19 +1706,31 @@ def _clean_reservoir_map_payload(data):
             h = round(float(note.get('h', 70)), 1)
         except (TypeError, ValueError):
             x, y, w, h = 40.0, 40.0, 190.0, 70.0
-        target = note.get('target', '')
-        try:
-            target = str(int(target)) if target not in (None, '') else ''
-        except (TypeError, ValueError):
-            target = ''
-        if target and not (0 <= int(target) <= 300):
-            target = ''
+        raw_targets = note.get('targets')
+        targets = []
+        if isinstance(raw_targets, list):
+            for value in raw_targets[:20]:
+                try:
+                    value = int(value)
+                except (TypeError, ValueError):
+                    continue
+                if 0 <= value <= 300 and value not in targets:
+                    targets.append(value)
+        if not targets:
+            legacy_target = note.get('target', '')
+            try:
+                legacy_target = int(legacy_target)
+            except (TypeError, ValueError):
+                legacy_target = None
+            if legacy_target is not None and 0 <= legacy_target <= 300:
+                targets = [legacy_target]
         clean_notes.append({
             'id': str(note.get('id') or '')[:40],
             'title': str(note.get('title') or '')[:40],
             'text': str(note.get('text') or '')[:2000],
             'color': str(note.get('color') or '')[:20],
-            'target': target,
+            'target': str(targets[0]) if targets else '',
+            'targets': targets,
             'group': str(note.get('group') or '')[:20],
             'x': max(0, min(760, x)),
             'y': max(0, min(500, y)),
@@ -1759,6 +1777,36 @@ def can_view_alliance(alliance):
     return user_alliance.upper() == (alliance.get('abbr') or '').upper()
 
 
+def normalize_alliance_notes(notes):
+    """В копиях союзов нет суетолога и луж: такие таблички становятся командами."""
+    team_numbers = []
+    for note in notes:
+        group = _reservoir_note_group(note)
+        if group.startswith('team') and group[4:].isdigit():
+            team_numbers.append(int(group[4:]))
+    next_number = (max(team_numbers) if team_numbers else 0) + 1
+    changed = False
+    for note in notes:
+        group = _reservoir_note_group(note)
+        if group in ('sujetolog', 'luzhi'):
+            note['group'] = 'team%d' % next_number
+            note['title'] = 'Команда %d' % next_number
+            next_number += 1
+            changed = True
+    return notes, changed
+
+
+def alliance_team_count(notes):
+    numbers = []
+    for note in notes:
+        group = _reservoir_note_group(note)
+        if group.startswith('team') and group[4:].isdigit():
+            numbers.append(int(group[4:]))
+    if not numbers:
+        return 4
+    return max(1, min(10, max(numbers)))
+
+
 def alliance_default_notes():
     notes = []
     for group in ('team1', 'team2', 'team3', 'team4', 'reserve'):
@@ -1791,15 +1839,24 @@ def maybe_auto_distribute_alliance(alliance, game_date, force=False):
     if not notes:
         notes = alliance_default_notes()
         created_defaults = True
+    notes, renamed_specials = normalize_alliance_notes(notes)
+
+    blocks_seeded = False
+    if not data.get('blocks'):
+        base_blocks = get_reservoir_map_data().get('blocks') or {}
+        if base_blocks:
+            data['blocks'] = json.loads(json.dumps(base_blocks, ensure_ascii=False))
+            blocks_seeded = True
+
+    if created_defaults or renamed_specials or blocks_seeded:
+        data['notes'] = notes
+        save_alliance_map_data(alliance_id, data)
 
     if state.get('disabled'):
-        if created_defaults:
-            data['notes'] = notes
-            save_alliance_map_data(alliance_id, data)
         return False
 
     signups = get_alliance_signups(alliance_id, game_date)
-    signature = 'a2|' + '|'.join(
+    signature = 'a3|' + '|'.join(
         '%s:%s:%s:%s' % (row[1], row[6] or '', row[7] or 0, row[5] or '')
         for row in signups
     )
@@ -1812,7 +1869,9 @@ def maybe_auto_distribute_alliance(alliance, game_date, force=False):
         except ValueError:
             pass
 
-    groups, has_players = reservoir_auto_assignments(game_date, signups, include_special=False)
+    team_count = alliance_team_count(notes)
+    groups, has_players = reservoir_auto_assignments(
+        game_date, signups, include_special=False, team_count=team_count)
     notes = apply_reservoir_groups(notes, groups, has_players)
     data['notes'] = notes
     save_alliance_map_data(alliance_id, data)
@@ -1827,7 +1886,9 @@ def maybe_auto_distribute_alliance(alliance, game_date, force=False):
 def alliance_distribution_payload(groups, include_special=True):
     payload = []
     order = ['sujetolog', 'luzhi'] if include_special else []
-    order += ['team%d' % i for i in range(1, 5)] + ['reserve']
+    order += sorted([g for g in groups if g.startswith('team')],
+                    key=lambda g: int(g[4:]) if g[4:].isdigit() else 99)
+    order += ['reserve']
     for key in order:
         players = groups.get(key) or []
         payload.append({
@@ -1910,7 +1971,9 @@ def reservoir_alliance(abbr):
     clear_old_alliance_signups(game_date)
     maybe_auto_distribute_alliance(alliance, game_date)
     signups = get_alliance_signups(alliance['id'], game_date)
-    groups, has_players = reservoir_auto_assignments(game_date, signups, include_special=False)
+    notes_now = get_alliance_map_data(alliance['id']).get('notes') or []
+    groups, has_players = reservoir_auto_assignments(
+        game_date, signups, include_special=False, team_count=alliance_team_count(notes_now))
     deadline = reservoir_signup_deadline(game_date)
     can_edit = can_edit_alliance(alliance)
     return render_template(
