@@ -1425,7 +1425,7 @@ def maybe_auto_distribute_reservoir(game_date, force=False):
         return False
 
     signups = get_reservoir_signups(game_date)
-    signature = '|'.join(
+    signature = 'v2|' + '|'.join(
         '%s:%s:%s:%s' % (row[1], row[6] or '', row[7] or 0, row[5] or '')
         for row in signups
     )
