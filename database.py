@@ -411,6 +411,22 @@ def init_db():
         CREATE INDEX IF NOT EXISTS idx_reservoir_reg_week
         ON reservoir_registrations (week_key)
     """)
+    cursor.execute("""
+        DO $$
+        BEGIN
+            IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                           WHERE table_name='reservoir_registrations' AND column_name='many_tp') THEN
+                ALTER TABLE reservoir_registrations ADD COLUMN many_tp TEXT NOT NULL DEFAULT '';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                           WHERE table_name='reservoir_registrations' AND column_name='reserve') THEN
+                ALTER TABLE reservoir_registrations ADD COLUMN reserve INTEGER NOT NULL DEFAULT 0;
+            END IF;
+        END $$;
+    """)
+    cursor.execute("""UPDATE reservoir_registrations
+                      SET many_tp = 'yes'
+                      WHERE COALESCE(many_tp, '') = '' AND COALESCE(reserve, 0) = 0""")
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS reservoir_roster (
@@ -2841,11 +2857,15 @@ def get_reservoir_signups(game_date):
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("""
-        SELECT r.id, r.user_id, r.created_at, u.username, u.linked_nickname, u.squad_1
+        SELECT r.id, r.user_id, r.created_at, u.username, u.linked_nickname, u.squad_1,
+               COALESCE(r.many_tp, ''), COALESCE(r.reserve, 0)
         FROM reservoir_registrations r
         JOIN users u ON u.id = r.user_id
         WHERE r.week_key = %s
-        ORDER BY u.squad_1 DESC NULLS LAST, r.created_at ASC
+        ORDER BY
+            CASE WHEN COALESCE(u.squad_1, '') ~ '^[0-9]+([,.][0-9]+)?$'
+                 THEN REPLACE(u.squad_1, ',', '.')::numeric END DESC NULLS LAST,
+            r.created_at ASC
     """, (game_date,))
     data = cursor.fetchall()
     conn.close()
@@ -2863,16 +2883,22 @@ def has_reservoir_signup(game_date, user_id):
     return bool(row)
 
 
-def add_reservoir_signup(game_date, user_id):
+def add_reservoir_signup(game_date, user_id, many_tp='', reserve=0):
     conn = get_connection()
     cursor = conn.cursor()
     now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    many_tp = (many_tp or '').strip().lower()
+    if many_tp not in ('yes', 'no'):
+        many_tp = ''
+    reserve = 1 if reserve else 0
     try:
         cursor.execute("""INSERT INTO reservoir_registrations
-                          (week_key, user_id, preferred_session, created_at)
-                          VALUES (%s, %s, '14', %s)
-                          ON CONFLICT (week_key, user_id) DO NOTHING""",
-                       (game_date, user_id, now))
+                          (week_key, user_id, preferred_session, created_at, many_tp, reserve)
+                          VALUES (%s, %s, '14', %s, %s, %s)
+                          ON CONFLICT (week_key, user_id) DO UPDATE
+                          SET many_tp = EXCLUDED.many_tp,
+                              reserve = EXCLUDED.reserve""",
+                       (game_date, user_id, now, many_tp, reserve))
         conn.commit()
         return True
     except Exception as e:
@@ -2881,6 +2907,22 @@ def add_reservoir_signup(game_date, user_id):
         return False
     finally:
         conn.close()
+
+
+def get_reservoir_auto_state():
+    raw = get_setting('reservoir_auto_state', '')
+    if raw:
+        try:
+            data = json.loads(raw)
+            if isinstance(data, dict):
+                return data
+        except Exception as e:
+            print(f"reservoir auto state load skipped: {e}")
+    return {'week_key': '', 'disabled': False, 'last_run': ''}
+
+
+def save_reservoir_auto_state(state):
+    return set_setting('reservoir_auto_state', json.dumps(state or {}, ensure_ascii=False))
 
 
 def remove_reservoir_signup(game_date, user_id):

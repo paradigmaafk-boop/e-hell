@@ -63,6 +63,7 @@ from database import (
     reservoir_game_date, clear_old_reservoir_signups, get_reservoir_signups,
     has_reservoir_signup, add_reservoir_signup, remove_reservoir_signup,
     get_reservoir_map_data, save_reservoir_map_data,
+    get_reservoir_auto_state, save_reservoir_auto_state,
     delete_state_map, delete_all_state_maps,
 )
 from werkzeug.utils import secure_filename
@@ -1311,6 +1312,172 @@ def cabinet_save_squads():
 # РЕЗЕРВУАР: ЗАПИСЬ НА ИГРУ И КАРТА
 # ============================================================
 
+RESERVOIR_GROUP_COLORS = {
+    'sujetolog': '#c7a27c',
+    'luzhi': '#9fb7b5',
+    'reserve': '#b3a3a8',
+    'team1': '#c98f86',
+    'team2': '#a8b89a',
+    'team3': '#a9a6c4',
+    'team4': '#d1b48c',
+}
+RESERVOIR_GROUP_TITLES = {
+    'sujetolog': 'Суетолог',
+    'luzhi': 'Лужи',
+    'reserve': 'Резерв',
+    'team1': 'Команда 1',
+    'team2': 'Команда 2',
+    'team3': 'Команда 3',
+    'team4': 'Команда 4',
+}
+RESERVOIR_GROUP_POSITIONS = {
+    'sujetolog': (20, 20, 210, 90),
+    'luzhi': (20, 120, 210, 150),
+    'reserve': (20, 282, 210, 180),
+    'team1': (566, 20, 214, 110),
+    'team2': (566, 142, 214, 110),
+    'team3': (566, 264, 214, 110),
+    'team4': (566, 386, 214, 110),
+}
+
+
+def _reservoir_bm(value):
+    if value is None:
+        return None
+    text = str(value).strip().replace(',', '.')
+    if not text:
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
+def reservoir_auto_assignments(game_date, signups=None):
+    """Считает распределение заявок по группам.
+
+    Суетолог — лучший по БМ среди тех, у кого много телепортов.
+    Лужи — следующие четыре игрока с телепортами.
+    Резерв — все, кто выбрал резерв.
+    Остальные равномерно раскладываются по четырём командам по БМ.
+    """
+    signups = signups if signups is not None else get_reservoir_signups(game_date)
+    players = []
+    for row in signups:
+        nickname = row[4] or row[3] or 'Игрок'
+        players.append({
+            'user_id': row[1],
+            'nickname': nickname,
+            'created_at': row[2] or '',
+            'bm': _reservoir_bm(row[5]),
+            'many_tp': (row[6] or '').lower(),
+            'reserve': bool(row[7]),
+        })
+    players.sort(key=lambda p: p['created_at'])
+    players.sort(key=lambda p: p['bm'] if p['bm'] is not None else float('-inf'), reverse=True)
+
+    groups = {key: [] for key in RESERVOIR_GROUP_COLORS}
+    used = set()
+    many = [p for p in players if p['many_tp'] == 'yes' and not p['reserve']]
+
+    if many:
+        groups['sujetolog'].append(many[0])
+        used.add(many[0]['user_id'])
+        for player in many[1:5]:
+            groups['luzhi'].append(player)
+            used.add(player['user_id'])
+
+    remaining = []
+    for player in players:
+        if player['user_id'] in used:
+            continue
+        if player['reserve']:
+            groups['reserve'].append(player)
+        else:
+            remaining.append(player)
+
+    for index, player in enumerate(remaining):
+        groups['team%d' % (index % 4 + 1)].append(player)
+
+    return groups, bool(players)
+
+
+def maybe_auto_distribute_reservoir(game_date, force=False):
+    """Пересчитывает и записывает распределение в таблички на карте."""
+    state = get_reservoir_auto_state()
+    if not isinstance(state, dict):
+        state = {}
+    if state.get('week_key') != game_date:
+        state = {'week_key': game_date, 'disabled': False, 'last_run': '', 'signature': ''}
+    if state.get('disabled'):
+        return False
+
+    signups = get_reservoir_signups(game_date)
+    signature = '|'.join(
+        '%s:%s:%s:%s' % (row[1], row[6] or '', row[7] or 0, row[5] or '')
+        for row in signups
+    )
+    last_run = state.get('last_run') or ''
+    if not force and state.get('signature') == signature and last_run:
+        try:
+            last_dt = datetime.strptime(last_run[:19], '%Y-%m-%d %H:%M:%S')
+            if (datetime.now() - last_dt).total_seconds() < 2 * 60 * 60:
+                return False
+        except ValueError:
+            pass
+
+    groups, has_players = reservoir_auto_assignments(game_date, signups)
+    data = get_reservoir_map_data()
+    notes = data.get('notes') or []
+    by_group = {}
+    for note in notes:
+        group = (note.get('group') or '').strip()
+        if group and group not in by_group:
+            by_group[group] = note
+
+    for group, color in RESERVOIR_GROUP_COLORS.items():
+        note = by_group.get(group)
+        x, y, w, h = RESERVOIR_GROUP_POSITIONS[group]
+        if not note:
+            note = {
+                'id': 'auto-' + group,
+                'title': RESERVOIR_GROUP_TITLES[group],
+                'text': '',
+                'color': color,
+                'target': '',
+                'group': group,
+                'x': x, 'y': y, 'w': w, 'h': h,
+            }
+            notes.append(note)
+        if not note.get('title'):
+            note['title'] = RESERVOIR_GROUP_TITLES[group]
+        players = groups.get(group) or []
+        note['text'] = '\n'.join(p['nickname'] for p in players) if has_players else ''
+        if players:
+            needed = 46 + len(players) * 15
+            note['h'] = max(float(note.get('h') or h), min(320, needed))
+        if group.startswith('team'):
+            note['target'] = note.get('target') or ''
+    data['notes'] = notes
+    save_reservoir_map_data(data)
+
+    state['last_run'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    state['week_key'] = game_date
+    state['signature'] = signature
+    save_reservoir_auto_state(state)
+    return True
+
+
+def disable_auto_distribution():
+    game_date = reservoir_game_date()
+    state = get_reservoir_auto_state()
+    if not isinstance(state, dict):
+        state = {}
+    state['week_key'] = game_date
+    state['disabled'] = True
+    save_reservoir_auto_state(state)
+
+
 @app.route('/reservoir')
 @linked_required
 def reservoir():
@@ -1322,6 +1489,8 @@ def reservoir():
     session['linked_nickname'] = linked_nickname
     game_date = reservoir_game_date()
     clear_old_reservoir_signups(game_date)
+    maybe_auto_distribute_reservoir(game_date)
+    auto_state = get_reservoir_auto_state() or {}
     return render_template(
         'reservoir.html',
         game_date=game_date,
@@ -1330,6 +1499,8 @@ def reservoir():
         is_linked=bool(linked_nickname),
         linked_nickname=linked_nickname,
         is_admin=is_admin(),
+        auto_disabled=bool(auto_state.get('disabled')),
+        auto_last_run=auto_state.get('last_run') or '',
         map_json=json.dumps(get_reservoir_map_data(), ensure_ascii=False),
     )
 
@@ -1338,7 +1509,15 @@ def reservoir():
 @linked_required
 def reservoir_signup():
     game_date = reservoir_game_date()
-    add_reservoir_signup(game_date, session['user_id'])
+    answer = (request.form.get('answer') or '').strip().lower()
+    if answer == 'many_no':
+        many_tp, reserve = 'no', 0
+    elif answer == 'reserve':
+        many_tp, reserve = '', 1
+    else:
+        many_tp, reserve = 'yes', 0
+    add_reservoir_signup(game_date, session['user_id'], many_tp, reserve)
+    maybe_auto_distribute_reservoir(game_date, force=True)
     flash('Заявка на игру сохранена.')
     return redirect(url_for('reservoir'))
 
@@ -1348,6 +1527,7 @@ def reservoir_signup():
 def reservoir_cancel():
     game_date = reservoir_game_date()
     remove_reservoir_signup(game_date, session['user_id'])
+    maybe_auto_distribute_reservoir(game_date, force=True)
     flash('Заявка отменена.')
     return redirect(url_for('reservoir'))
 
@@ -1393,9 +1573,10 @@ def reservoir_map_save():
         clean_notes.append({
             'id': str(note.get('id') or '')[:40],
             'title': str(note.get('title') or '')[:40],
-            'text': str(note.get('text') or '')[:300],
+            'text': str(note.get('text') or '')[:2000],
             'color': str(note.get('color') or '')[:20],
             'target': target,
+            'group': str(note.get('group') or '')[:20],
             'x': max(0, min(760, x)),
             'y': max(0, min(500, y)),
             'w': max(120, min(420, w)),
@@ -1403,6 +1584,7 @@ def reservoir_map_save():
         })
     if not save_reservoir_map_data({'blocks': clean_blocks, 'notes': clean_notes}):
         return jsonify({'success': False, 'error': 'Не удалось сохранить карту.'}), 500
+    disable_auto_distribution()
     return jsonify({'success': True})
 
 
