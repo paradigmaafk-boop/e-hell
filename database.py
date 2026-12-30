@@ -3001,8 +3001,8 @@ def create_alliance(abbr, name, owner_user_id):
     try:
         cursor.execute("""INSERT INTO alliances
                           (abbr, name, owner_user_id, admin_user_id, map_data, auto_state, created_at, updated_at)
-                          VALUES (%s, %s, %s, %s, '{}', '{}', %s, %s) RETURNING id""",
-                       (abbr.upper(), name, owner_user_id, owner_user_id, now, now))
+                          VALUES (%s, %s, %s, NULL, '{}', '{}', %s, %s) RETURNING id""",
+                       (abbr.upper(), name, owner_user_id, now, now))
         new_id = cursor.fetchone()[0]
         conn.commit()
         return new_id
